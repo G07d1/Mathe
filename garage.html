@@ -36,7 +36,7 @@ h1{font-size:34px}
 .fb{padding:10px 12px;border-radius:10px;margin-top:8px}.fb.ok{background:var(--okbg)}.fb.no{background:var(--warnbg)}
 .heft{font:600 20px/1.7 'Atkinson Hyperlegible',monospace;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 34px;background-position:0 33px}
 .row{display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:baseline}
-.row .l{text-align:right}.row .op{color:var(--rust);min-width:64px}
+.row .l{text-align:right;white-space:nowrap}.row>span{min-width:0}.heft{overflow-x:auto}@media(max-width:480px){.heft{font-size:17px}.row{gap:6px}}.row .op{color:var(--rust);min-width:64px}
 .note{color:var(--ink)}
 table.tb{border-collapse:collapse;width:100%;font-size:16px;margin:8px 0}
 .tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}
@@ -78,7 +78,7 @@ function ev(s,x){s=String(s).replace(/−/g,'-').replace(/·/g,'*').replace(/:/g
 const fill=(s,x)=>String(s).replace(/(\d)x/g,'$1 · x').replace(/x/g,x<0?'('+num(x)+')':num(x));
 function probeLines(l,r,x){
   const a=ev(l,x),b=ev(r,x);
-  return ['Probe – links: '+fill(l,x)+' = '+num(a),'Probe – rechts: '+(/x/.test(r)?fill(r,x)+' = ':'')+num(b),'Beide Seiten sind gleich ✓'];
+  return ['Probe – links: '+fill(l,x)+' = '+num(r2(a)),'Probe – rechts: '+(/x/.test(r)?fill(r,x)+' = ':'')+num(r2(b)),'Beide Seiten sind gleich ✓'];
 }
 function mc(o){
   const ws=[...new Set(o.wrongs.map(String))].filter(w=>w!==String(o.correct));
@@ -93,13 +93,13 @@ function chain(a,b,c,v,sol){
     const op=b>0?MINUS+' '+ab:'+ '+ab;
     const bad=b>0?'+ '+ab:MINUS+' '+ab;
     st.push(mc({say:'Isoliere schrittweise die Variable. Welcher Schritt kommt zuerst?',correct:op,wrongs:[bad,a!==1?': '+A:'· 2',a!==1?MINUS+' '+A:'+ 1'],
-      explain:'Erst die Zahl ohne '+v+' auf die andere Seite: Das Gegenteil von '+(b>0?'+':MINUS)+' ist '+(b>0?MINUS:'+')+'.',
+      explain:'Auf beiden Seiten wird '+ab+(b>0?' subtrahiert. ':' addiert. ')+'Erst die Zahl ohne '+v+' auf die andere Seite: Das Gegenteil von '+(b>0?'+':MINUS)+' ist '+(b>0?MINUS:'+')+'.',
       hints:['Welche Zahl steht noch beim '+v+'?','Mit der Gegenrechnung bringst du sie auf die andere Seite.'],
       after:{op:op,row:{l:fx(a,v),r:num(r2(c-b))}}}));
   }
   if(a!==1){
     st.push(mc({say:b!==0?'Und jetzt?':'Isoliere die Variable. Welcher Schritt?',correct:': '+A,wrongs:['· '+A,MINUS+' '+A],
-      explain:A+v+' bedeutet '+A+' mal '+v+'. Das Gegenteil von „mal“ ist „geteilt“.',
+      explain:'Beide Seiten werden durch '+A+' dividiert. '+A+v+' bedeutet '+A+' mal '+v+'. Das Gegenteil von „mal“ ist „geteilt“.',
       hints:['Was steht noch vor dem '+v+'?','Mal ↔ geteilt'],
       after:{op:': '+A,row:{l:v,r:num(sol)}}}));
   }
@@ -136,17 +136,18 @@ const TH={
    intro:(n,T)=>`Ein Dreieck hat den Umfang u = ${T} cm.`,
    more:(n,b,k)=>`Seite ${n} ist ${k} cm länger als Seite ${b}.`,less:(n,b,k)=>`Seite ${n} ist ${k} cm kürzer als Seite ${b}.`,times:(n,b,m)=>`Seite ${n} ist ${m}-mal so lang wie Seite ${b}.`,
    noun:'Seite',q:'Wie lang ist jede Seite?',who:'zora',range:[5,20],geo:true},
+ haus:{title:'Pension',unit:'Zimmer',names:[['Erdgeschoss','Obergeschoss','Dachgeschoss']],noun:'Anzahl Zimmer',q:'',who:'rex',range:[4,12],intro:()=>''},
  winkel:{title:'Dreieck: Winkel',unit:'°',names:[['α','β','γ']],formula:'α + β + γ = 180°',
    intro:()=>`In einem Dreieck beträgt die Winkelsumme 180°.`,
    more:(n,b,k)=>`Winkel ${n} ist ${k}° größer als Winkel ${b}.`,less:(n,b,k)=>`Winkel ${n} ist ${k}° kleiner als Winkel ${b}.`,times:(n,b,m)=>`Winkel ${n} ist ${m}-mal so groß wie Winkel ${b}.`,
    noun:'Winkel',q:'Wie groß ist jeder Winkel?',who:'zora',range:[15,60],angle:true,geo:true}
 };
-function genTable(key){return function(){
+function genTable(key,opt){return function(){
   const th=TH[key];const names=pick(th.names);
   let terms,A,B,sol,T,tries=0;
   while(true){
     tries++;
-    terms=[{m:1,c:0}].concat([0,1].map(()=>pick([{m:1,c:ri(2,12)},{m:1,c:-ri(2,9)},{m:ri(2,3),c:0}])));
+    terms=opt&&opt.terms?opt.terms():[{m:1,c:0}].concat([0,1].map(()=>pick([{m:1,c:ri(2,12)},{m:1,c:-ri(2,9)},{m:ri(2,3),c:0}])));
     A=terms.reduce((s,t)=>s+t.m,0);B=terms.reduce((s,t)=>s+t.c,0);
     if(th.angle){
       if((180-B)%A!==0)continue;sol=(180-B)/A;T=180;
@@ -158,13 +159,13 @@ function genTable(key){return function(){
   const vals=terms.map(t=>t.m*sol+t.c);
   const eqL=terms.map(tstr).join(' + ');
   const intro=[th.intro(names,T)];
-  terms.forEach((t,i)=>{if(i===0)return;intro.push(t.m>1?th.times(names[i],names[0],t.m):t.c>0?th.more(names[i],names[0],t.c):th.less(names[i],names[0],-t.c))});
+  if(opt&&opt.intro){intro.length=0;intro.push(opt.intro(names,T,terms,th))}else terms.forEach((t,i)=>{if(i===0)return;intro.push(t.m>1?th.times(names[i],names[0],t.m):t.c>0?th.more(names[i],names[0],t.c):th.less(names[i],names[0],-t.c))});
   const steps=[];
   if(th.formula)steps.push(mc({say:'Welche Formel brauchst du?',who:'zora',correct:th.formula,wrongs:th.formula[0]==='u'?['A = a · b','u = a · b']:['α + β + γ = 90°','α · β · γ = 180°'],explain:'Das steht auf deiner Merkkarte.',hints:['Es geht um '+(th.formula[0]==='u'?'den Umfang.':'die Winkelsumme im Dreieck.')]}));
   terms.forEach((t,i)=>{
     if(i===0)return;
     steps.push(mc({say:`x steht für „${names[0]}“. Welcher Term gehört zu „${names[i]}“?`,who:th.who,correct:tstr(t),wrongs:termWrongs(t).concat(['x + 1','x']),
-      explain:t.m>1?`„${t.m}-mal so viel“ heißt ${t.m} mal x: ${t.m}x.`:t.c>0?`„${t.c} mehr“ heißt: plus ${t.c}.`:`„${-t.c} weniger“ heißt: minus ${-t.c}.`,
+      explain:t.m>1&&t.c!==0?`Erst das ${t.m}-Fache von x, dann ${t.c<0?'minus '+(-t.c):'plus '+t.c}: ${tstr(t)}.`:t.m>1?`„${t.m}-mal so viel“ heißt ${t.m} mal x: ${t.m}x.`:t.c>0?`„${t.c} mehr“ heißt: plus ${t.c}.`:`„${-t.c} weniger“ heißt: minus ${-t.c}.`,
       hints:['Lies den Satz zu '+names[i]+' noch einmal genau.','mehr → +, weniger → −, „mal so viel“ → ·'],after:{cell:[[i,tstr(t)]]}}));
   });
   const flip=terms.findIndex(t=>t.c!==0);
@@ -179,7 +180,7 @@ function genTable(key){return function(){
   chain(A,B,T,'x',sol).forEach(s=>steps.push(s));
   const j=pick([1,2]);
   const t=terms[j],vj=vals[j];
-  steps.push(mc({say:'Rechenfrage: '+th.q.replace('jeder','„'+names[j]+'“').replace(/^Wie (viel|viele|weit|alt|groß|lang) /,'Wie $1 ').replace('„'+names[j]+'“?','?')+' Setze x = '+sol+' in den Term von '+names[j]+' ein ('+tstr(t)+').',who:'rex',
+  steps.push(mc({say:'Rechenfrage: Welcher Wert gehört zu „'+names[j]+'“? Setze x = '+num(sol)+' in den Term ('+tstr(t)+') ein.',who:'rex',
     correct:num(vj)+' '+th.unit,wrongs:[num(sol)+' '+th.unit,num(sol-t.c)+' '+th.unit,num(vj+t.m+1)+' '+th.unit],
     explain:'x = '+sol+' einsetzen: '+fill(tstr(t),sol)+' = '+num(vj)+'.',hints:['x ist nur '+names[0]+'.','Setze '+sol+' für x ein und rechne.']}));
   const t0={station:'annahme',title:th.title,intro:intro.join(' '),
@@ -405,10 +406,129 @@ function genText(){
   return base({station:'raetsel',title:'Text in Gleichung',intro:`Das ${MW[n]} der Summe aus einer Zahl und ${d} ist ${c}. Wie heißt die Zahl?`,steps,sol,eq:[e0,String(c)],answer:['Antwortsatz: Die Zahl heißt '+sol+'.'],probe:probeLines(e0,String(c),sol)});
 }
 
+
+/* ===== Neu aus den Lehrbuchseiten ===== */
+const eur=v=>Number.isInteger(v)?num(v):num(v.toFixed(2));
+function genHaus(){
+  return genTable('haus',{terms:()=>{const d=ri(2,5);return [{m:1,c:0},{m:2,c:0},{m:2,c:-d}]},
+    intro:(n,T,t)=>`Die Pension „Sonnenschein“ hat insgesamt ${T} Zimmer. Im Obergeschoss gibt es doppelt so viele Zimmer wie im Erdgeschoss, im Dachgeschoss ${-t[2].c} Zimmer weniger als im Obergeschoss. Wie viele Zimmer sind es auf jeder Etage?`})();
+}
+const TW=[
+ {t:'Wanderung',names:['Tag 1','Tag 2'],unit:'km',noun:'Strecke',who:'zora',types:['more','less'],intro:T=>`Bei einer zweitägigen Wanderung legen die Wanderer insgesamt ${T} km zurück.`,rel:{more:k=>`Die Strecke am zweiten Tag ist ${k} km länger als die am ersten Tag.`,less:k=>`Die Strecke am zweiten Tag ist ${k} km kürzer als die am ersten Tag.`},lo:8,hi:25,k:[3,12]},
+ {t:'Gemeinsamer Kauf',names:['Susanne','Anton'],unit:'€',noun:'Betrag',who:'rex',money:true,types:['less','more'],intro:T=>`Anton und Susanne kaufen gemeinsam eine Blu-Ray-Sammlung für ${T} €.`,rel:{more:k=>`Anton zahlt ${k} € mehr als Susanne.`,less:k=>`Anton zahlt ${k} € weniger als Susanne.`},lo:15,hi:40,k:[5,24]},
+ {t:'Gewinn teilen',names:['Sina','Jan'],unit:'€',noun:'Gewinn',who:'rex',types:['half'],intro:T=>`Ein Gewinn von ${T} € wird aufgeteilt.`,rel:{half:()=>`Jan erhält halb so viel wie Sina.`},lo:10,hi:60,k:[0,0]},
+ {t:'Kanuverleih',names:['Viererkanus','Dreierkanus'],unit:'Boote',noun:'Anzahl',who:'zora',types:['less'],intro:T=>`Am Silbersee kann man Kanus leihen. Insgesamt sind es ${T} Boote.`,rel:{less:k=>`Es gibt ${k} Dreierkanus weniger als Viererkanus.`},lo:8,hi:20,k:[2,6]},
+ {t:'Anreise',names:['Tag 1','Tag 2'],unit:'km',noun:'Strecke',who:'zora',types:['more'],intro:T=>`Für die Anreise in den Urlaubsort (Entfernung ${T} km) braucht Familie Held zwei Tage.`,rel:{more:k=>`Am zweiten Tag fahren sie ${k} km mehr als am ersten Tag.`},lo:200,hi:500,k:[5,20],mult:10}
+];
+function genTwo(){
+  const th=pick(TW),type=pick(th.types),mu=th.mult||1;
+  const k=type==='half'?0:ri(th.k[0],th.k[1])*mu;
+  let sol=type==='half'?2*ri(th.lo,th.hi):ri(th.lo,th.hi);
+  if(th.money&&Math.random()<.5)sol+=.5;
+  const t1=type==='half'?{m:0.5,c:0}:type==='more'?{m:1,c:k}:{m:1,c:-k};
+  const A=1+t1.m,B=t1.c,T=r2(A*sol+B),v1=r2(t1.m*sol+t1.c);
+  const eqL='x + '+tstr(t1),names=th.names;
+  const wr=type==='half'?['2x','x + 0,5','x']:termWrongs(t1).concat(['x']);
+  const flip=type==='half'?'x · 0,5':'x + x';
+  const steps=[mc({say:`x steht für „${names[0]}“. Welcher Term gehört zu „${names[1]}“?`,who:th.who,correct:tstr(t1),wrongs:wr,explain:type==='half'?'„Halb so viel“ heißt: 0,5 mal x.':type==='more'?`„${k} mehr“ heißt: plus ${k}.`:`„${k} weniger“ heißt: minus ${k}.`,hints:['Lies den Satz zu '+names[1]+' noch einmal.','mehr → +, weniger → −, halb so viel → 0,5 · x'],after:{cell:[[1,tstr(t1)]]}}),
+   mc({say:'Stelle die Gleichung auf: Beide zusammen ergeben '+eur(T)+'.',who:'zora',correct:eqL+' = '+eur(T),wrongs:[(type==='half'?'x + x':'x + x '+(type==='more'?MINUS:'+')+' '+k)+' = '+eur(T),flip+' = '+eur(T),eqL+' = '+eur(T+1)],explain:'Alle Terme aus der Tabelle werden addiert und sind gleich dem Gesamtwert.',hints:['Was steht in der Zeile „Gesamt“?'],after:{row:{l:eqL,r:num(T)},cell:[[2,eqL+' = '+num(T)]]}}),
+   mc({say:'Fasse zusammen.',correct:lin(A,B,'x'),wrongs:B!==0?[lin(A,-B,'x'),lin(A+1,B,'x'),lin(A-1,B,'x')]:[lin(A+1,0,'x'),lin(A-1,0,'x'),lin(A+.5,0,'x')],explain:`x + ${tstr(t1)} = ${lin(A,B,'x')}`,hints:['Die x zusammenzählen. 1x + 0,5x …'],after:{row:{l:lin(A,B,'x'),r:num(T)}}})];
+  chain(A,B,T,'x',sol).forEach(z=>steps.push(z));
+  const fm=th.unit==='€'?eur:num;
+  steps.push(mc({say:`Rechenfrage: Welcher Wert gehört zu „${names[1]}“? Setze x = ${num(sol)} ein.`,who:'rex',correct:fm(v1)+' '+th.unit,wrongs:[fm(sol)+' '+th.unit,fm(r2(sol-t1.c))+' '+th.unit,fm(r2(v1+2))+' '+th.unit],explain:'x einsetzen: '+tstr(t1)+' = '+fm(v1),hints:['Setze x in den Term ein.']}));
+  return base({station:'annahme',title:th.t,intro:th.intro(eur(T))+' '+th.rel[type](k)+' Berechne beide Werte.',table:{heads:names,noun:th.noun,total:eur(T)+' '+th.unit},cells:['x','?',''],steps,sol,eq:[eqL,String(T)],
+    answer:[names[0]+': '+fm(sol)+' '+th.unit,names[1]+': '+fm(v1)+' '+th.unit],probe:['Probe: '+fm(sol)+' + '+fm(v1)+' = '+fm(r2(sol+v1))+' ✓ (Gesamt: '+eur(T)+' '+th.unit+')']});
+}
+function genAgeCheck(){
+  const real=Math.random()<.5,m=real?2:3,sol=real?ri(24,38):ri(8,14),A=m+1,T=A*sol,eqL='x + '+fx(m,'x');
+  const steps=[mc({say:'x ist das Alter der Mutter. Stelle die Gleichung auf.',who:'rex',correct:eqL+' = '+T,wrongs:[`x + x + ${m} = ${T}`,fx(m,'x')+' = '+T,'x · '+fx(m,'x')+' = '+T],explain:`Die Tante ist ${m}-mal so alt: ${m}x. Zusammen: x + ${m}x.`,hints:['Alter Tante in x ausdrücken.'],after:{row:{l:eqL,r:String(T)}}}),
+   mc({say:'Fasse zusammen.',correct:fx(A,'x'),wrongs:[fx(A+1,'x'),fx(m,'x'),'x'],explain:'1x + '+m+'x = '+A+'x',hints:['Wie viele x?'],after:{row:{l:fx(A,'x'),r:String(T)}}})];
+  chain(A,0,T,'x',sol).forEach(z=>steps.push(z));
+  const yes='Ja, das ist realistisch.',no='Nein, das ist nicht realistisch.';
+  steps.push(mc({say:`Ist die Lösung sinnvoll? Mutter: ${sol} Jahre, Tante: ${m*sol} Jahre.`,who:'rex',correct:real?yes:no,wrongs:[real?no:yes,'Das kann man nicht sagen.'],explain:real?'Beide Alter passen zu einer Mutter und einer Tante.':'Eine Mutter mit '+sol+' Jahren ist nicht realistisch.',hints:['Schau dir die Alter an: Passt das zu einer Mutter?']}));
+  return base({station:'raetsel',title:'Altersrätsel mit Check',intro:`Meine Tante ist ${m}-mal so alt wie meine Mutter. Zusammen sind sie ${T} Jahre alt. Stelle eine Gleichung auf, löse sie und prüfe, ob die Lösung sinnvoll ist.`,steps,sol,eq:[eqL,String(T)],
+    answer:['Alter Mutter: '+sol+' Jahre','Alter Tante: '+(m*sol)+' Jahre',real?'Die Lösung ist realistisch.':'Die Lösung ist wegen des Alters der Mutter nicht realistisch.'],probe:[`Probe: ${sol} + ${m*sol} = ${T} ✓`]});
+}
+function genPriceDec(){
+  if(Math.random()<.5){
+    const n=ri(2,5),sol=ri(80,360)/100,f=ri(5,15)+pick([.45,.95,.5,.9]),T=r2(n*sol+f),eq=lin(n,f,'x'),it=pick(['Ringordner','Block','Heft']);
+    const steps=[mc({say:'Stelle die Gleichung auf. x ist der Preis für einen '+it+'.',who:'zora',correct:eq+' = '+num(T),wrongs:[lin(n,-f,'x')+' = '+num(T),lin(f,n,'x')+' = '+num(T),eq+' = '+num(r2(T+f))],explain:`${n} mal x und dazu ${num(f)} €.`,hints:['Wie oft kommt x vor?'],after:{row:{l:eq,r:num(T)}}})];
+    chain(n,f,T,'x',sol).forEach(z=>steps.push(z));
+    return base({station:'annahme',title:'Einkauf',intro:`${n} ${it}s und ein Taschenrechner für ${num(f)} € kosten zusammen ${num(T)} €. Wie viel kostet ein ${it}?`,steps,sol,eq:[eq,String(T)],answer:[`Antwortsatz: Ein ${it} kostet ${eur(sol)} €.`],probe:probeLines(eq,String(T),sol)});
+  }
+  const n=ri(2,4),sol=ri(2,9)+pick([0,.5]),R=pick([0.5,1.5,2.5,3.5]),G=r2(n*sol+R),eq=lin(n,R,'x');
+  const steps=[mc({say:'Stelle die Gleichung auf. x ist der Preis für eine Fahrt.',who:'zora',correct:eq+' = '+num(G),wrongs:[lin(n,-R,'x')+' = '+num(G),lin(R,n,'x')+' = '+num(G),eq+' = '+num(R)],explain:`Fahrten (${n}x) plus das Restgeld ergeben das Geld, das er bekommen hat.`,hints:['Was hat er ausgegeben, was hat er noch?'],after:{row:{l:eq,r:num(G)}}})];
+  chain(n,R,G,'x',sol).forEach(z=>steps.push(z));
+  return base({station:'annahme',title:'Volksfest',intro:`Fabian geht zum Volksfest. Er bekommt von seinem Vater ${num(G)} €. Nachdem er ${n}-mal mit der Achterbahn gefahren ist, hat er noch ${num(R)} € übrig. Wie viel kostet eine Fahrt?`,steps,sol,eq:[eq,String(G)],answer:['Antwortsatz: Eine Achterbahnfahrt kostet '+eur(sol)+' €.'],probe:probeLines(eq,String(G),sol)});
+}
+function genStripBracket(){
+  const n=ri(3,5),d=ri(2,6),e=ri(4,12),sol=d+ri(3,12),T=n*(sol-d)+e;
+  const e0=`(x ${MINUS} ${d}) · ${n} + ${e}`,e1=`${fx(n,'x')} ${MINUS} ${n*d} + ${e}`,B=e-n*d,e2=lin(n,B,'x');
+  const steps=[mc({say:'Stelle die Gleichung zur Skizze auf. x ist die Anzahl Äpfel in einer Kiste am Anfang.',who:'zora',correct:e0+' = '+T,wrongs:[`(x ${MINUS} ${d}) · ${n} ${MINUS} ${e} = ${T}`,`x ${MINUS} ${d} · ${n} + ${e} = ${T}`,`(x + ${d}) · ${n} + ${e} = ${T}`],explain:`Aus jeder Kiste fehlen ${d}: (x ${MINUS} ${d}). Das gibt es ${n}-mal, dazu kommen ${e} lose Äpfel.`,hints:['Wie viele Äpfel sind in einer Kiste übrig?','Das gibt es '+n+' mal.'],after:{row:{l:e0,r:String(T)}}}),
+   mc({say:'Löse die Klammern auf.',correct:e1,wrongs:[`${fx(n,'x')} + ${n*d} + ${e}`,`${fx(n,'x')} ${MINUS} ${d} + ${e}`],explain:`${n} mal x und ${n} mal ${d} = ${n*d}.`,hints:['Zahl hinter der Klammer mal jedes Glied.'],after:{row:{l:e1,r:String(T)}}}),
+   mc({say:'Fasse zusammen.',correct:e2,wrongs:[lin(n,-B,'x'),lin(n,n*d+e,'x'),lin(n,B+1,'x')],explain:`${MINUS}${n*d} + ${e} = ${num(B)}`,hints:['Die beiden Zahlen ohne x zusammenrechnen.'],after:{row:{l:e2,r:String(T)}}})];
+  chain(n,B,T,'x',sol).forEach(z=>steps.push(z));
+  return base({station:'annahme',title:'Skizze und Gleichung',intro:`Aus ${n} gleich großen Kisten werden jeweils ${d} Äpfel genommen. Zusammen mit ${e} losen Äpfeln liegen dann noch ${T} Äpfel da. Wie viele Äpfel waren am Anfang in einer Kiste?`,svg:stripHtml(Array(n).fill({t:'x − '+d,w:1}).concat([{t:String(e),w:.8}]),T+' Äpfel'),steps,sol,eq:[e0,String(T)],answer:['Antwortsatz: Am Anfang waren '+sol+' Äpfel in einer Kiste.'],probe:probeLines(e0,String(T),sol)});
+}
+/* Prüfstand */
+function genNeg(){
+  const form=pick([0,1,2]),a=ri(2,9);
+  let sol=-ri(1,12);if(a%2===0&&Math.random()<.3)sol=-ri(1,9)-.5;if(Math.random()<.2)sol=ri(1,8);
+  const c=ri(3,40)*(form===1?-1:1),d=r2(c-a*sol);
+  const l=form===0?`${c} ${MINUS} ${fx(a,'x')}`:form===1?`${MINUS}${-c} ${MINUS} ${fx(a,'x')}`:`${MINUS}${fx(a,'x')} + ${c}`;
+  const cc=c;const op1=cc>0?MINUS+' '+cc:'+ '+(-cc);const bad1=cc>0?'+ '+cc:MINUS+' '+(-cc);
+  const R=r2(d-cc);
+  const steps=[mc({say:'Isoliere schrittweise die Variable. Welcher Schritt kommt zuerst?',correct:op1,wrongs:[bad1,': '+a,'· (−1)'],explain:'Auf beiden Seiten wird '+Math.abs(cc)+(cc>0?' subtrahiert.':' addiert.')+' So steht links nur noch der Teil mit x.',hints:['Welche Zahl ohne x steht links?'],after:{op:op1,row:{l:fx(-a,'x'),r:num(R)}}}),
+   mc({say:'Und jetzt?',correct:': '+a,wrongs:['· '+a,MINUS+' '+a],explain:'Beide Seiten werden durch '+a+' dividiert.',hints:['Was steht vor dem x?'],after:{op:': '+a,row:{l:'−x',r:num(r2(R/a))}}}),
+   mc({say:'Da steht noch −x. Was musst du tun?',correct:'· (−1)',wrongs:['+ 1',MINUS+' 1','· 1'],explain:'Kommt in der Lösungszeile eine Variable mit einem negativen Vorzeichen vor, so muss man diese Zeile mit (−1) multiplizieren. Dadurch kehren sich die Vorzeichen auf beiden Seiten um.',hints:['Aus −x soll x werden.'],after:{op:'· (−1)',row:{l:'x',r:num(sol)}}})];
+  return base({station:'pruef',title:'Negative Variable',intro:'Löse die Gleichung.',steps,rows:[{l:l,r:num(d)}],sol,eq:[l,String(d)],answer:['L = { '+num(sol)+' }'],probe:probeLines(l,String(d),sol)});
+}
+function genPB3(){
+  let m1,m2,p,q,a,b,A,B,sol,T;
+  do{m1=ri(1,4);m2=ri(1,4);p=ri(2,6);q=ri(2,4);a=ri(1,10);b=ri(1,10);A=m1-p+q+m2;B=-p*a-q*b}while(A<2);
+  sol=ri(2,15);T=A*sol+B;
+  const X=n=>fx(n,'x');
+  const e0=`${X(m1)} ${MINUS} ${p} · (x + ${a}) ${MINUS} ${q} · (${b} ${MINUS} x) + ${X(m2)}`;
+  const s1=`${X(m1)} ${MINUS} (${X(p)} + ${p*a}) ${MINUS} (${q*b} ${MINUS} ${X(q)}) + ${X(m2)}`;
+  const s2=`${X(m1)} ${MINUS} ${X(p)} ${MINUS} ${p*a} ${MINUS} ${q*b} + ${X(q)} + ${X(m2)}`;
+  const s2w=`${X(m1)} ${MINUS} ${X(p)} ${MINUS} ${p*a} ${MINUS} ${q*b} ${MINUS} ${X(q)} + ${X(m2)}`;
+  const s3=lin(A,B,'x');
+  const steps=[mc({say:'Multipliziere zuerst jede Zahl mit ihrer Klammer.',correct:s1,wrongs:[`${X(m1)} ${MINUS} (${X(p)} + ${a}) ${MINUS} (${b} ${MINUS} ${X(q)}) + ${X(m2)}`,`${X(m1)} ${MINUS} (${X(p)} + ${p*a}) ${MINUS} (${q*b} + ${X(q)}) + ${X(m2)}`],explain:`${p} · x = ${p}x, ${p} · ${a} = ${p*a}; ${q} · ${b} = ${q*b}, ${q} · x = ${q}x. Die Klammern bleiben, weil ein Minus davor steht.`,hints:['Jede Zahl vor der Klammer mal jedes Glied in der Klammer.'],after:{row:{l:s1,r:String(T)}}}),
+   mc({say:'Löse die Klammern auf. Achtung: Ein Minus vor der Klammer dreht alle Vorzeichen darin um.',correct:s2,wrongs:[s2w,`${X(m1)} ${MINUS} ${X(p)} + ${p*a} ${MINUS} ${q*b} + ${X(q)} + ${X(m2)}`],explain:`${MINUS}(${X(p)} + ${p*a}) wird zu ${MINUS}${X(p)} ${MINUS} ${p*a}, und ${MINUS}(${q*b} ${MINUS} ${X(q)}) wird zu ${MINUS}${q*b} + ${X(q)}.`,hints:['Minus vor der Klammer: + wird −, − wird +.'],after:{row:{l:s2,r:String(T)}}}),
+   mc({say:'Fasse zusammen.',correct:s3,wrongs:[lin(A,-B,'x'),lin(A+1,B,'x'),lin(A-1,B,'x')],explain:`x-Terme: ${num(A)}x. Zahlen: ${num(B)}.`,hints:['x-Terme zusammen, Zahlen zusammen.'],after:{row:{l:s3,r:String(T)}}})];
+  chain(A,B,T,'x',sol).forEach(z=>steps.push(z));
+  return base({station:'pruef',title:'Klammern mit Minus',intro:'Löse die Gleichung.',steps,rows:[{l:e0,r:String(T)}],sol,eq:[e0,String(T)],answer:['L = { '+sol+' }'],probe:probeLines(e0,String(T),sol)});
+}
+function genQuot(){
+  const d=pick([2,3,4,5]),b1=ri(2,6),c1=ri(1,4),b=d*b1,c=d*c1,a=ri(10,30),sol=ri(2,9),T=a-(b-c*sol)/d;
+  const e0=`${a} ${MINUS} (${b} ${MINUS} ${fx(c,'x')}) : ${d}`,e1=`${a} ${MINUS} (${b1} ${MINUS} ${fx(c1,'x')})`,e2=`${a} ${MINUS} ${b1} + ${fx(c1,'x')}`,k=a-b1,e3=`${k} + ${fx(c1,'x')}`;
+  const steps=[mc({say:'Teile jedes Glied in der Klammer durch '+d+'.',correct:e1,wrongs:[`${a} ${MINUS} (${b1} ${MINUS} ${fx(c,'x')})`,`${a} ${MINUS} (${b} ${MINUS} ${fx(c1,'x')})`],explain:`${b} : ${d} = ${b1} und ${c}x : ${d} = ${c1}x. Das gilt für beide Glieder.`,hints:['Das : '+d+' gilt für alles in der Klammer.'],after:{row:{l:e1,r:String(T)}}}),
+   mc({say:'Löse die Klammer auf. Vor der Klammer steht ein Minus!',correct:e2,wrongs:[`${a} ${MINUS} ${b1} ${MINUS} ${fx(c1,'x')}`,`${a} + ${b1} + ${fx(c1,'x')}`],explain:'Minus vor der Klammer: Alle Vorzeichen in der Klammer drehen sich um.',hints:['− (5 − 2x) wird zu − 5 + 2x.'],after:{row:{l:e2,r:String(T)}}}),
+   mc({say:'Fasse zusammen.',correct:e3,wrongs:[`${a+b1} + ${fx(c1,'x')}`,`${k} ${MINUS} ${fx(c1,'x')}`],explain:`${a} ${MINUS} ${b1} = ${k}`,hints:['Die beiden Zahlen zusammenrechnen.'],after:{row:{l:e3,r:String(T)}}})];
+  chain(c1,k,T,'x',sol).forEach(z=>steps.push(z));
+  return base({station:'pruef',title:'Division mit Klammer',intro:'Löse die Gleichung.',steps,rows:[{l:e0,r:String(T)}],sol,eq:[e0,String(T)],answer:['L = { '+sol+' }'],probe:probeLines(e0,String(T),sol)});
+}
+function genDecComb(){
+  const p=pick([0.2,0.4,0.6,0.8,1.2]),q=pick([0.3,0.5,0.8,1.4]),c=ri(3,12),sol=ri(2,9),A=r2(p+q),d=r2(A*sol-c);
+  const e0=`${num(p)}x ${MINUS} ${c} + ${num(q)}x`,e1=lin(A,-c,'x');
+  const steps=[mc({say:'Fasse zusammen.',correct:e1,wrongs:[lin(A,c,'x'),lin(r2(A+.1),-c,'x'),lin(r2(p*q),-c,'x')],explain:`${num(p)}x + ${num(q)}x = ${num(A)}x`,hints:['Gleiche Glieder werden zusammengefasst.'],after:{row:{l:e1,r:num(d)}}})];
+  chain(A,-c,d,'x',sol).forEach(z=>steps.push(z));
+  return base({station:'pruef',title:'Dezimalzahlen zusammenfassen',intro:'Löse die Gleichung und mache die Probe.',steps,rows:[{l:e0,r:num(d)}],sol,eq:[e0,String(d)],answer:['L = { '+sol+' }'],probe:probeLines(e0,String(d),sol)});
+}
+function genWaage(){
+  const a=ri(1,4),c=ri(1,4),A=a+c;if(A<2)return genWaage();
+  const b=ri(2,9),sol=ri(2,9),d=A*sol+b;
+  const l0=`${fx(a,'x')} + ${b} + ${fx(c,'x')}`;
+  const rows=[{l:l0,r:String(d)},{l:lin(A,b,'x'),r:String(d)},{l:fx(A,'x'),r:String(d-b)},{l:'x',r:String(sol)}];
+  const S=['Gleiche Glieder werden zusammengefasst.',`Auf beiden Seiten wird ${b} subtrahiert.`,`Beide Seiten werden durch ${A} dividiert.`];
+  const steps=S.map((c0,i)=>mc({say:`Was passiert von Zeile ${i+1} zu Zeile ${i+2}?`,who:'zora',correct:c0,wrongs:S.filter((_,j)=>j!==i).concat(['Beide Seiten werden mit '+A+' multipliziert.']),explain:'So steht es auch in der Lösung: '+c0,hints:['Vergleiche die beiden Zeilen genau.']}));
+  return base({station:'pruef',title:'Schritte beschreiben',intro:'Die Gleichung ist schon gelöst. Beschreibe jeden Schritt.',steps,rows,sol,eq:[l0,String(d)],answer:['L = { '+sol+' }'],probe:probeLines(l0,String(d),sol)});
+}
+
 const GENS={
-  pruef:[genPA,genPA,genPB1,genPB2,genPC,genDecEq],
-  annahme:[genTable('geld'),genTable('strecke'),genTable('stueck'),genPrice,genStrip,genStrip,genAblauf],
-  raetsel:[genR1,genR2,genAge,genTable('alter'),genText,genText],
+  pruef:[genPA,genPA,genPB1,genPB2,genPC,genDecEq,genNeg,genNeg,genPB3,genQuot,genDecComb,genWaage],
+  annahme:[genTable('geld'),genTable('strecke'),genTable('stueck'),genPrice,genStrip,genStrip,genAblauf,genTwo,genTwo,genHaus,genPriceDec,genStripBracket],
+  raetsel:[genR1,genR2,genAge,genTable('alter'),genText,genText,genAgeCheck],
   misch:[genMix],
   zeichen:[genTable('dreieck'),genTable('winkel'),genRect,genSquare,genTriA],
 };
@@ -468,11 +588,11 @@ function apply(a){
 }
 function tableHtml(t){
   if(!t.table)return '';
-  const c=t.cells;
+  const c=t.cells,n=t.table.heads.length;
   return `<table class="tb"><tr><th></th>${t.table.heads.map(h=>`<th>${h}</th>`).join('')}</tr>
-  <tr><th>${t.table.noun}</th>${[0,1,2].map(i=>`<td>${c[i]}</td>`).join('')}</tr>
-  <tr><th>Gesamt</th><td colspan="3">${t.table.total}</td></tr>
-  <tr><th>Gleichung</th><td colspan="3">${c[3]||'&nbsp;'}</td></tr></table>`;
+  <tr><th>${t.table.noun}</th>${c.slice(0,n).map(x=>`<td>${x}</td>`).join('')}</tr>
+  <tr><th>Gesamt</th><td colspan="${n}">${t.table.total}</td></tr>
+  <tr><th>Gleichung</th><td colspan="${n}">${c[n]||'&nbsp;'}</td></tr></table>`;
 }
 function heft(t,extra){
   const rows=t.rows.map(r=>`<div class="row"><span class="l">${r.l}</span><span>=</span><span>${r.r}</span><span class="op">${r.op?'| '+r.op:''}</span></div>`).join('');
