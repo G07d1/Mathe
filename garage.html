@@ -49,6 +49,9 @@ svg.bike .lamp.on{fill:var(--yel)}
 .mute{color:var(--mute)}
 .sk{text-align:center}
 .strip{margin:8px 0}.sr{display:flex;gap:2px;margin:2px 0}.sr span{background:var(--yel);color:#1d2733;text-align:center;padding:6px 2px;border-radius:4px;font-weight:700;min-width:0}.sr.tot span{background:var(--rust);color:#fff}
+.cols{display:block}
+@media(min-width:600px){body{font-size:18px}.opt{font-size:21px;min-height:58px;padding:15px 16px}.btn{min-height:54px;font-size:18px}.grid{grid-template-columns:repeat(3,1fr)}.heft{font-size:21px}.bubble .t{font-size:19px}}
+@media(min-width:900px){#app{max-width:1180px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.cols>div:last-child{position:sticky;top:12px}.heft{font-size:23px}}
 </style>
 </head>
 <body>
@@ -603,13 +606,16 @@ function render(){
   const {st,task:t}=cur;
   const step=t.steps[cur.si];
   let h=`<div class="top"><button class="btn alt" id="back">← Garage</button><b style="font:700 22px 'Barlow Condensed'">${st.name}</b></div>`;
+  h+='<div class="cols"><div>';
   h+=`<div class="card"><h3>${t.title}</h3><p style="margin:6px 0">${t.intro}</p>${t.svg?`<div class="sk">${t.svg}</div>`:''}${tableHtml(t)}</div>`;
   if(cur.fin){
     h+=heft(t,t.probe.concat(t.answer).map(s=>`<div class="note">${s}</div>`).join(''));
+    h+='</div><div>';
     h+=`<div class="card bubble"><div class="av">${comp('rex').e}</div><div class="t"><div class="who">${comp('rex').n}</div>Geschafft! Gut gemacht. 🎉</div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn yel" id="nx">Nächster Auftrag</button><button class="btn alt" id="bk2">Zur Garage</button></div>`;
   }else{
     h+=heft(t);
+    h+='</div><div>';
     const c=comp(step.who);
     h+=`<div class="card"><div class="bubble"><div class="av">${c.e}</div><div class="t"><div class="who">${c.n}</div>${step.say}</div></div>`;
     step.options.forEach((o,i)=>{
@@ -626,6 +632,7 @@ function render(){
     }
     h+='</div>';
   }
+  h+='</div></div>';
   app.innerHTML=h;
   app.querySelector('#back').onclick=home;
   const q=id=>app.querySelector(id);
