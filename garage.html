@@ -48,6 +48,7 @@ svg.bike .fillp.on{fill:var(--rust);stroke:var(--ink)}
 svg.bike .lamp.on{fill:var(--yel)}
 .mute{color:var(--mute)}
 .sk{text-align:center}
+.strip{margin:8px 0}.sr{display:flex;gap:2px;margin:2px 0}.sr span{background:var(--yel);color:#1d2733;text-align:center;padding:6px 2px;border-radius:4px;font-weight:700;min-width:0}.sr.tot span{background:var(--rust);color:#fff}
 </style>
 </head>
 <body>
@@ -69,7 +70,8 @@ const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.ra
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const num=n=>String(n).replace('-',MINUS).replace('.',',');
-const sg=n=>n<0?MINUS+' '+Math.abs(n):'+ '+n;
+const sg=n=>n<0?MINUS+' '+num(Math.abs(n)):'+ '+num(n);
+const r2=n=>Math.round(n*100)/100;
 const fx=(a,v)=>a===1?v:(a===-1?MINUS+v:num(a)+v);
 const lin=(a,b,v)=>fx(a,v)+(b===0?'':' '+sg(b));
 function ev(s,x){s=String(s).replace(/−/g,'-').replace(/·/g,'*').replace(/:/g,'/').replace(/,/g,'.').replace(/(\d)\s*x/g,'$1*x').replace(/(\d)\s*\(/g,'$1*(');return Function('x','return '+s)(x)}
@@ -83,22 +85,23 @@ function mc(o){
   const opts=shuf([String(o.correct),...ws.slice(0,2)]);
   return {say:o.say,who:o.who||'kolbi',options:opts,ci:opts.indexOf(String(o.correct)),explain:o.explain||'',hints:o.hints||[],after:o.after||null};
 }
-/* Rechenweg: a·v + b = c  (aktuelle Zeile steht schon im Heft) */
+/* Rechenweg: a·v + b = c  (aktuelle Zeile steht schon im Heft); a,b,c dürfen Dezimalzahlen sein */
 function chain(a,b,c,v,sol){
-  const st=[];
+  const st=[],A=num(a);
   if(b!==0){
-    const op=b>0?MINUS+' '+b:'+ '+(-b);
-    const bad=b>0?'+ '+b:MINUS+' '+(-b);
-    st.push(mc({say:'Isoliere schrittweise die Variable. Welcher Schritt kommt zuerst?',correct:op,wrongs:[bad,a>1?': '+a:'· 2',a>1?MINUS+' '+a:'+ 1'],
+    const ab=num(Math.abs(b));
+    const op=b>0?MINUS+' '+ab:'+ '+ab;
+    const bad=b>0?'+ '+ab:MINUS+' '+ab;
+    st.push(mc({say:'Isoliere schrittweise die Variable. Welcher Schritt kommt zuerst?',correct:op,wrongs:[bad,a!==1?': '+A:'· 2',a!==1?MINUS+' '+A:'+ 1'],
       explain:'Erst die Zahl ohne '+v+' auf die andere Seite: Das Gegenteil von '+(b>0?'+':MINUS)+' ist '+(b>0?MINUS:'+')+'.',
       hints:['Welche Zahl steht noch beim '+v+'?','Mit der Gegenrechnung bringst du sie auf die andere Seite.'],
-      after:{op:op,row:{l:fx(a,v),r:num(c-b)}}}));
+      after:{op:op,row:{l:fx(a,v),r:num(r2(c-b))}}}));
   }
-  if(a>1){
-    st.push(mc({say:b!==0?'Und jetzt?':'Isoliere die Variable. Welcher Schritt?',correct:': '+a,wrongs:['· '+a,MINUS+' '+a],
-      explain:a+v+' bedeutet '+a+' mal '+v+'. Das Gegenteil von „mal“ ist „geteilt“.',
+  if(a!==1){
+    st.push(mc({say:b!==0?'Und jetzt?':'Isoliere die Variable. Welcher Schritt?',correct:': '+A,wrongs:['· '+A,MINUS+' '+A],
+      explain:A+v+' bedeutet '+A+' mal '+v+'. Das Gegenteil von „mal“ ist „geteilt“.',
       hints:['Was steht noch vor dem '+v+'?','Mal ↔ geteilt'],
-      after:{op:': '+a,row:{l:v,r:num(sol)}}}));
+      after:{op:': '+A,row:{l:v,r:num(sol)}}}));
   }
   return st;
 }
@@ -334,10 +337,78 @@ function genTriA(){
     answer:[(unk==='g'?'Grundseite g':'Höhe h')+' = '+sol+' cm'],probe:[`Probe: ${sol} · ${g} : 2 = ${A} ✓`]};
 }
 
+
+/* ===== Neu aus den Selbsttests ===== */
+function stripHtml(parts,total){return `<div class="strip"><div class="sr">${parts.map(p=>`<span style="flex:${p.w}">${p.t}</span>`).join('')}</div><div class="sr tot"><span style="flex:1">${total}</span></div></div>`}
+const base=o=>Object.assign({rows:[],notes:[],cells:null,table:null},o);
+function genStrip(){
+  const v=pick(['seil','rate','set']);
+  if(v==='seil'){
+    const n=ri(3,7),y=pick([0.8,1.2,1.5,0.6,2.4,1.4]),r=pick([0.2,0.4,0.5,0.3]),L=r2(n*y+r),eq=lin(n,r,'x');
+    const steps=[mc({say:'Ergänze die Lücken anhand der Skizze: Länge des Seils, Anzahl der Stücke, Rest.',who:'zora',correct:`${num(L)} m, ${n}, ${num(r)} m`,wrongs:[`${num(r)} m, ${n}, ${num(L)} m`,`${num(L)} m, ${n+1}, ${num(r)} m`],explain:'Der lange Balken ist das ganze Seil; oben stehen die gleichen Stücke und der Rest.',hints:['Was zeigt der untere Balken?']}),
+      mc({say:'Stelle die Gleichung auf. x ist die Länge eines Stücks.',who:'zora',correct:eq+' = '+num(L),wrongs:[lin(n,-r,'x')+' = '+num(L),lin(r,n,'x')+' = '+num(L),eq+' = '+num(r)],explain:`${n} Stücke (${n}x) plus der Rest ergeben das ganze Seil.`,hints:['Alle Teile oben ergeben den Balken unten.'],after:{row:{l:eq,r:num(L)}}})];
+    chain(n,r,L,'x',y).forEach(x=>steps.push(x));
+    steps.push(mc({say:'Rechenfrage: Wie lang ist ein Stück?',who:'rex',correct:num(y)+' m',wrongs:[num(r2(L/n))+' m',num(r2(L-r))+' m',num(r2(y+r))+' m'],explain:'Das Ergebnis der Gleichung: x = '+num(y),hints:['x ist die Länge eines Stücks.']}));
+    return base({station:'annahme',title:'Streifenmodell: Seil',intro:`Peter schneidet von einem ${num(L)} m langen Seil ${n} gleich lange Stücke ab. Es bleibt noch ein Rest von ${num(r)} m übrig. Wie lang ist ein Stück?`,svg:stripHtml(Array(n).fill({t:'x',w:1}).concat([{t:num(r)+' m',w:.8}]),num(L)+' m'),steps,sol:y,eq:[eq,String(L)],answer:['Antwortsatz: Ein Stück ist '+num(y)+' m lang.'],probe:probeLines(eq,String(L),y)});
+  }
+  if(v==='rate'){
+    const n=ri(4,12),x=ri(6,24)*5,A=pick([100,200,300,500]),P=A+n*x,eq=lin(n,A,'x');
+    const steps=[mc({say:'Ergänze die Lücken anhand der Skizze: Preis, Anzahlung, Anzahl der Raten.',who:'zora',correct:`${P} €, ${A} €, ${n}`,wrongs:[`${A} €, ${P} €, ${n}`,`${P} €, ${A} €, ${x}`],explain:'Der lange Balken ist der ganze Preis. Die Anzahlung ist der große Kasten, dazu kommen die gleichen Raten.',hints:['Was zeigt der untere Balken?']}),
+      mc({say:'Stelle die Gleichung auf. x ist eine Monatsrate.',who:'zora',correct:eq+' = '+P,wrongs:[lin(n,-A,'x')+' = '+P,lin(A,n,'x')+' = '+P,eq+' = '+A],explain:`${n} Raten (${n}x) plus die Anzahlung ${A} ergeben den Preis.`,hints:['Anzahlung + alle Raten = Preis'],after:{row:{l:eq,r:String(P)}}})];
+    chain(n,A,P,'x',x).forEach(z=>steps.push(z));
+    steps.push(mc({say:'Rechenfrage: Wie hoch ist eine Monatsrate?',who:'rex',correct:x+' €',wrongs:[(P-A)+' €',(x+A)+' €',Math.round(P/n)+' €'],explain:'x = '+x,hints:['x ist die Rate.']}));
+    return base({station:'annahme',title:'Streifenmodell: Raten',intro:`Herr Schulz kauft einen Fernseher für ${P} €. Er zahlt ${A} € an, den Rest begleicht er in ${n} gleichen Monatsraten. Wie hoch ist eine Rate?`,svg:stripHtml([{t:A,w:3},...Array(n).fill({t:'x',w:1})],P),steps,sol:x,eq:[eq,String(P)],answer:['Antwortsatz: Eine Monatsrate beträgt '+x+' €.'],probe:probeLines(eq,String(P),x)});
+  }
+  const n=ri(2,4),p=ri(8,15),q=pick([1.5,2.5,3.5,4.5]),sol=ri(3,12),T=r2(n*p+q*sol),eq=lin(q,n*p,'x');
+  const steps=[mc({say:'Stelle die Gleichung auf. x ist die Anzahl der Leibchen.',who:'zora',correct:eq+' = '+num(T),wrongs:[lin(q,-n*p,'x')+' = '+num(T),lin(n*p,q,'x')+' = '+num(T),lin(q,p,'x')+' = '+num(T)],explain:`Die Hütchen kosten ${n} · ${p} = ${n*p} €. Dazu kommen x Leibchen zu je ${num(q)} €.`,hints:['Erst die Hütchen: Sets mal Preis.','Dann Leibchen: Preis mal Anzahl x.'],after:{row:{l:eq,r:num(T)}}})];
+  chain(q,n*p,T,'x',sol).forEach(z=>steps.push(z));
+  steps.push(mc({say:'Rechenfrage: Wie viele Leibchen kauft der Trainer?',who:'rex',correct:String(sol),wrongs:[String(sol+n),String(n),String(sol-1)],explain:'x = '+sol,hints:['x ist die Anzahl.']}));
+  return base({station:'annahme',title:'Streifenmodell: Sportartikel',intro:`Trainer Prey bezahlt im Sportgeschäft für ${n} Sets Markierungshütchen (${p} € pro Set) und für Trainingsleibchen zusammen ${num(T)} €. Ein Leibchen kostet ${num(q)} €. Wie viele Leibchen kauft er?`,svg:stripHtml([{t:`${n} · ${p}`,w:2},{t:`x · ${num(q)}`,w:3}],num(T)+' €'),steps,sol,eq:[eq,String(T)],answer:['Antwortsatz: Er kauft '+sol+' Leibchen.'],probe:probeLines(eq,String(T),sol)});
+}
+function genDecEq(){
+  const a=pick([1.5,2.5,3.5,4.5,0.5+1]),b=pick([-1,1])*pick([5,10,15,20,25]),sol=ri(4,20),c=r2(a*sol+b),eq=lin(a,b,'x');
+  return base({station:'pruef',title:'Mit Dezimalzahlen',intro:'Löse die Gleichung.',steps:chain(a,b,c,'x',sol),rows:[{l:eq,r:num(c)}],sol,eq:[eq,String(c)],answer:['L = { '+sol+' }'],probe:probeLines(eq,String(c),sol)});
+}
+function genAblauf(){
+  const a=pick([1.5,2.5,3.5,4.5]),f=pick([10,15,20,25,30]),sol=ri(10,30),c=r2(a*sol+f),eq0=`${num(a)} · x + ${f}`;
+  const o=['Variable festlegen','Gleichung aufstellen und lösen','Lösung mit der Probe überprüfen','Antwortsatz formulieren'];
+  const steps=[mc({say:'Welche Reihenfolge im Ablaufschema stimmt?',who:'zora',correct:o.join(' → '),wrongs:[[o[0],o[2],o[1],o[3]].join(' → '),[o[1],o[0],o[2],o[3]].join(' → '),[o[0],o[1],o[3],o[2]].join(' → ')],explain:'Erst x festlegen, dann Gleichung aufstellen und lösen, dann die Probe, zuletzt der Antwortsatz.',hints:['Womit fängst du bei jeder Textaufgabe an?'],after:{note:'Ablauf: '+o.map((t,i)=>(i+1)+') '+t).join(' · ')}}),
+    mc({say:'Lege die Variable fest. Was ist x?',who:'zora',correct:'x: Anzahl der Schüler',wrongs:['x: Eintrittspreis','x: Gesamtbetrag'],explain:'Gesucht ist die Anzahl der Schüler – dafür steht x.',hints:['Was wird in der Frage gesucht?'],after:{note:'x: Anzahl der Schüler'}}),
+    mc({say:'Stelle die Gleichung auf.',who:'zora',correct:eq0+' = '+num(c),wrongs:[`${num(a)} + x · ${f} = ${num(c)}`,`${num(a)} · x ${MINUS} ${f} = ${num(c)}`,`${f} · x + ${num(a)} = ${num(c)}`],explain:`${num(a)} € pro Schüler: ${num(a)} · x. Dazu kommen ${f} € für die Führung.`,hints:['Preis pro Schüler mal Anzahl.','Die Führung kostet einmalig extra.'],after:{row:{l:eq0,r:num(c)}}})];
+  chain(a,f,c,'x',sol).forEach(z=>steps.push(z));
+  steps.push(mc({say:'Formuliere den Antwortsatz.',who:'rex',correct:`Am Museumsbesuch nehmen ${sol} Schüler teil.`,wrongs:[`Am Museumsbesuch nehmen ${num(c)} Schüler teil.`,`Am Museumsbesuch nehmen ${num(r2(c-f))} Schüler teil.`],explain:'x = '+sol+' ist die Anzahl der Schüler.',hints:['Was bedeutet x?']}));
+  return base({station:'annahme',title:'Ablaufschema',intro:`Der Eintrittspreis ins Schulmuseum beträgt ${num(a)} € pro Schüler. Für die Führung fallen zusätzlich ${f} € an. Lehrerin Jank bezahlt insgesamt ${num(c)} €. Wie viele Schüler nehmen am Museumsbesuch teil?`,steps,sol,eq:[eq0,String(c)],answer:['Antwortsatz: Am Museumsbesuch nehmen '+sol+' Schüler teil.'],probe:probeLines(eq0,String(c),sol)});
+}
+function genText(){
+  const k=pick([1,2,3]);
+  if(k===1){
+    let m1=ri(2,5),m2=ri(2,5);while(m2===m1)m2=ri(2,5);
+    const kk=ri(2,15),sol=ri(2,9),A=m1+m2,c=A*sol+kk,eqL=`${fx(m1,'x')} + ${fx(m2,'x')} + ${kk}`;
+    const steps=[mc({say:'Übersetze den Text in eine Gleichung. x ist die gesuchte Zahl.',who:'zora',correct:eqL+' = '+c,wrongs:[`${fx(m1,'x')} + ${fx(m2,'x')} ${MINUS} ${kk} = ${c}`,`${fx(m1,'x')} · ${fx(m2,'x')} + ${kk} = ${c}`,`${fx(m1,'x')} + ${fx(m2,'x')} = ${c+kk}`],explain:`„Addiert“ und „zählt dazu“ heißt plus. „Das ${MW[m1]}“ ist ${m1}x, „das ${MW[m2]}“ ist ${m2}x.`,hints:['Lies Wort für Wort: Was wird addiert?'],after:{row:{l:eqL,r:String(c)}}}),
+      mc({say:'Fasse zusammen.',correct:lin(A,kk,'x'),wrongs:[lin(A,-kk,'x'),lin(A+1,kk,'x'),lin(Math.abs(m1-m2),kk,'x')],explain:`${m1}x + ${m2}x = ${A}x`,hints:['Die x zusammenzählen.'],after:{row:{l:lin(A,kk,'x'),r:String(c)}}})];
+    chain(A,kk,c,'x',sol).forEach(z=>steps.push(z));
+    return base({station:'raetsel',title:'Text in Gleichung',intro:`Addiert man zum ${MW[m1]} einer Zahl das ${MW[m2]} der gleichen Zahl und zählt noch ${kk} dazu, erhält man als Ergebnis ${c}. Wie heißt die Zahl?`,steps,sol,eq:[eqL,String(c)],answer:['Antwortsatz: Die Zahl heißt '+sol+'.'],probe:probeLines(eqL,String(c),sol)});
+  }
+  if(k===2){
+    const d=ri(2,6),n=ri(2,5),sol=d+ri(2,9),s=n*(sol-d),p=ri(1,s-1),q=s-p;
+    const e0=`(x ${MINUS} ${d}) · ${n}`,e1=lin(n,-n*d,'x');
+    const steps=[mc({say:'Übersetze den Text in eine Gleichung. Achte auf die Reihenfolge bei „Differenz“!',who:'zora',correct:`${e0} = ${p} + ${q}`,wrongs:[`(${d} ${MINUS} x) · ${n} = ${p} + ${q}`,`x ${MINUS} ${d} · ${n} = ${p} + ${q}`,`(x + ${d}) · ${n} = ${p} + ${q}`],explain:`„Differenz aus einer Zahl und ${d}“ heißt x ${MINUS} ${d} – in der Reihenfolge des Textes. Weil die ganze Differenz mal ${n} genommen wird, braucht sie eine Klammer.`,hints:['Differenz = Ergebnis einer Subtraktion.','Was steht im Text zuerst: die Zahl oder die '+d+'?'],after:{row:{l:e0,r:`${p} + ${q}`}}}),
+      mc({say:'Fasse die rechte Seite zusammen.',correct:String(s),wrongs:[String(p*q),String(Math.abs(p-q)),String(s+1)],explain:`Summe aus ${p} und ${q}: ${p} + ${q} = ${s}`,hints:['Summe heißt: addieren.'],after:{row:{l:e0,r:String(s)}}}),
+      mc({say:'Löse die Klammern auf.',correct:e1,wrongs:[lin(n,n*d,'x'),lin(n,-d,'x'),lin(n,d*n+1,'x')],explain:`${n} mal x und ${n} mal ${d} = ${n*d}. Das Minus bleibt: ${MINUS} ${n*d}.`,hints:['Zahl vor/hinter der Klammer mal jedes Glied.'],after:{row:{l:e1,r:String(s)}}})];
+    chain(n,-n*d,s,'x',sol).forEach(z=>steps.push(z));
+    return base({station:'raetsel',title:'Text in Gleichung',intro:`Multipliziert man die Differenz aus einer Zahl und ${d} mit ${n}, erhält man als Ergebnis die Summe aus ${p} und ${q}. Wie heißt die Zahl?`,steps,sol,eq:[e0,String(s)],answer:['Antwortsatz: Die Zahl heißt '+sol+'.'],probe:probeLines(e0,`${p} + ${q}`,sol)});
+  }
+  const n=ri(2,6),d=ri(1,8),sol=ri(2,12),c=n*(sol+d),e0=`${n} · (x + ${d})`,e1=lin(n,n*d,'x');
+  const steps=[mc({say:'Übersetze den Text in eine Gleichung.',who:'zora',correct:e0+' = '+c,wrongs:[`${n} · x + ${d} = ${c}`,`${n} + (x + ${d}) = ${c}`,`(${n} · x) · ${d} = ${c}`],explain:`„Die Summe aus einer Zahl und ${d}“ ist x + ${d}. Davon das ${MW[n]}: Klammer, mal ${n}.`,hints:['Was wird zuerst gerechnet: die Summe oder das Vielfache?'],after:{row:{l:e0,r:String(c)}}}),
+    mc({say:'Löse die Klammern auf.',correct:e1,wrongs:[lin(n,d,'x'),lin(n,-n*d,'x'),lin(n,n*d+n,'x')],explain:`${n} mal x und ${n} mal ${d} = ${n*d}.`,hints:['Zahl vor der Klammer mal jedes Glied.'],after:{row:{l:e1,r:String(c)}}})];
+  chain(n,n*d,c,'x',sol).forEach(z=>steps.push(z));
+  return base({station:'raetsel',title:'Text in Gleichung',intro:`Das ${MW[n]} der Summe aus einer Zahl und ${d} ist ${c}. Wie heißt die Zahl?`,steps,sol,eq:[e0,String(c)],answer:['Antwortsatz: Die Zahl heißt '+sol+'.'],probe:probeLines(e0,String(c),sol)});
+}
+
 const GENS={
-  pruef:[genPA,genPA,genPB1,genPB2,genPC],
-  annahme:[genTable('geld'),genTable('strecke'),genTable('stueck'),genPrice,genPrice],
-  raetsel:[genR1,genR2,genAge,genTable('alter')],
+  pruef:[genPA,genPA,genPB1,genPB2,genPC,genDecEq],
+  annahme:[genTable('geld'),genTable('strecke'),genTable('stueck'),genPrice,genStrip,genStrip,genAblauf],
+  raetsel:[genR1,genR2,genAge,genTable('alter'),genText,genText],
   misch:[genMix],
   zeichen:[genTable('dreieck'),genTable('winkel'),genRect,genSquare,genTriA],
 };
@@ -383,6 +454,7 @@ function startStation(i){cur={st:STATIONS[i],task:null,si:0,answered:false,hint:
 function nextTask(){
   cur.task=pick(GENS[cur.st.id])();
   cur.task.rows=(cur.task.rows||[]).map(r=>({...r}));
+  cur.task.notes=[...(cur.task.notes||[])];
   cur.task.cells=cur.task.cells?[...cur.task.cells]:null;
   cur.si=0;cur.answered=false;cur.hint=0;cur.chosen=-1;cur.fin=false;
   cur.intro=true;render();
@@ -391,6 +463,7 @@ function apply(a){
   const t=cur.task;if(!a)return;
   if(a.op!==undefined&&t.rows.length)t.rows[t.rows.length-1].op=a.op;
   if(a.row)t.rows.push({...a.row});
+  if(a.note)t.notes.push(a.note);
   if(a.cell)a.cell.forEach(([i,s])=>{t.cells[i]=s});
 }
 function tableHtml(t){
@@ -403,7 +476,8 @@ function tableHtml(t){
 }
 function heft(t,extra){
   const rows=t.rows.map(r=>`<div class="row"><span class="l">${r.l}</span><span>=</span><span>${r.r}</span><span class="op">${r.op?'| '+r.op:''}</span></div>`).join('');
-  return (rows||extra)?`<div class="heft">${rows}${extra||''}</div>`:'';
+  const nt=(t.notes||[]).map(n=>`<div class="note">${n}</div>`).join('');
+  return (rows||extra||nt)?`<div class="heft">${nt}${rows}${extra||''}</div>`:'';
 }
 function render(){
   const {st,task:t}=cur;
@@ -458,7 +532,7 @@ function selfTest(N=300){
         const x=t.sol;
         if(Math.abs(ev(t.eq[0],x)-ev(t.eq[1],x))>1e-9)errs.push(tag+' Gleichung falsch: '+t.eq.join(' = ')+' x='+x);
         const rows=(t.rows||[]).map(r=>({...r}));
-        const tt={rows,cells:t.cells?[...t.cells]:null};
+        const tt={rows,notes:[],cells:t.cells?[...t.cells]:null};
         const save_=cur;cur={task:tt};
         t.steps.forEach((s,i)=>{
           if(new Set(s.options).size!==3)errs.push(tag+' step '+i+' Optionen: '+s.options.join(' | '));
@@ -468,7 +542,7 @@ function selfTest(N=300){
         cur=save_;
         rows.forEach(r=>{if(Math.abs(ev(r.l,x)-ev(r.r,x))>1e-9)errs.push(tag+' Zeile falsch: '+r.l+' = '+r.r+' x='+x)});
         const last=rows[rows.length-1];
-        if(!last||last.l!=='x'||Number(String(last.r).replace('−','-').replace(',','.'))!==x)errs.push(tag+' Endzeile: '+(last&&last.l+' = '+last.r)+' sol='+x);
+        if(!last||last.l!=='x'||Math.abs(Number(String(last.r).replace('−','-').replace(',','.'))-x)>1e-9)errs.push(tag+' Endzeile: '+(last&&last.l+' = '+last.r)+' sol='+x);
         probeLines(t.eq[0],t.eq[1],x);
       }catch(e){errs.push(tag+' ERR '+e.message)}
     }
