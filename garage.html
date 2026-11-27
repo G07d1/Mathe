@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Davids Garage – Mathe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6e9ee;--card:#fff;--ink:#1d2733;--mute:#5b6775;--blue:#2457a6;--yel:#f2b705;--rust:#d9622b;--ok:#1f8a4c;--okbg:#e3f4ea;--warn:#a86400;--warnbg:#fff3d6;--line:#cfd5dd}
+@media (prefers-color-scheme:dark){:root{--bg:#141a22;--card:#1e2733;--ink:#e8edf3;--mute:#9aa7b6;--blue:#7fb0f5;--yel:#f2b705;--rust:#ef8a5a;--ok:#5fd08c;--okbg:#17342488;--warn:#f2b705;--warnbg:#3a2f0f;--line:#33414f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Atkinson Hyperlegible',system-ui,sans-serif}
+#app{max-width:760px;margin:0 auto;padding:14px 16px 60px}
+h1,h2,h3{font-family:'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;margin:0}
+h1{font-size:34px}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.bubble{display:flex;gap:10px;align-items:flex-start}
+.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--yel);display:grid;place-items:center;font-size:26px}
+.bubble .t{background:var(--card);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 12px;flex:1}
+.bubble .who{font:700 13px 'Barlow Condensed';color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.st{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--ink);font:inherit;cursor:pointer}
+.st:active{transform:scale(.99)}
+.st b{font:700 21px 'Barlow Condensed'}
+.st small{color:var(--mute);display:block}
+.dots{display:flex;gap:4px;margin-top:4px}.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--blue)}.dots i.f{background:var(--blue)}
+.btn{font:700 17px 'Atkinson Hyperlegible';border:0;border-radius:12px;padding:12px 16px;background:var(--blue);color:#fff;cursor:pointer;min-height:48px}
+.btn.alt{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.btn.yel{background:var(--yel);color:#1d2733}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 19px 'Atkinson Hyperlegible';cursor:pointer;min-height:52px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.no{border-color:var(--warn);background:var(--warnbg)}
+.opt:disabled{cursor:default}
+.fb{padding:10px 12px;border-radius:10px;margin-top:8px}.fb.ok{background:var(--okbg)}.fb.no{background:var(--warnbg)}
+.heft{font:600 20px/1.7 'Atkinson Hyperlegible',monospace;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 34px;background-position:0 33px}
+.row{display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:baseline}
+.row .l{text-align:right}.row .op{color:var(--rust);min-width:64px}
+.note{color:var(--ink)}
+table.tb{border-collapse:collapse;width:100%;font-size:16px;margin:8px 0}
+.tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+.tb th{background:color-mix(in srgb,var(--blue) 14%,var(--card));font-weight:700}
+.hint{background:var(--warnbg);border-radius:10px;padding:8px 12px;margin-top:8px}
+svg.bike .part{fill:none;stroke:var(--mute);stroke-width:5;stroke-dasharray:6 6;opacity:.45;stroke-linecap:round;stroke-linejoin:round}
+svg.bike .part.on{stroke:var(--ink);stroke-dasharray:none;opacity:1}
+svg.bike .fillp.on{fill:var(--rust);stroke:var(--ink)}
+svg.bike .lamp.on{fill:var(--yel)}
+.mute{color:var(--mute)}
+.sk{text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== Theme (austauschbar) ===== */
+const THEME={
+  title:'Davids Garage',
+  sub:'Baue dein Motorrad fertig – Auftrag für Auftrag.',
+  comp:{zora:{n:'Zora',e:'🦊'},kolbi:{n:'Kolbi',e:'🤖'},rex:{n:'Rex',e:'🐶'}},
+  parts:['Hinterrad','Rahmen','Tank','Motor','Vorderrad & Lenker','Scheinwerfer']
+};
+const CHEER=['Richtig! 👍','Genau so!','Stark, weiter so!','Sauber gerechnet!','Passt!'];
+const TRY=['Nicht ganz – kein Problem.','Fast! Schau dir den richtigen Weg an.','Das passiert jedem. So geht’s:'];
+
+/* ===== Helfer ===== */
+const MINUS='−';
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const num=n=>String(n).replace('-',MINUS).replace('.',',');
+const sg=n=>n<0?MINUS+' '+Math.abs(n):'+ '+n;
+const fx=(a,v)=>a===1?v:(a===-1?MINUS+v:num(a)+v);
+const lin=(a,b,v)=>fx(a,v)+(b===0?'':' '+sg(b));
+function ev(s,x){s=String(s).replace(/−/g,'-').replace(/·/g,'*').replace(/:/g,'/').replace(/,/g,'.').replace(/(\d)\s*x/g,'$1*x').replace(/(\d)\s*\(/g,'$1*(');return Function('x','return '+s)(x)}
+const fill=(s,x)=>String(s).replace(/(\d)x/g,'$1 · x').replace(/x/g,x<0?'('+num(x)+')':num(x));
+function probeLines(l,r,x){
+  const a=ev(l,x),b=ev(r,x);
+  return ['Probe – links: '+fill(l,x)+' = '+num(a),'Probe – rechts: '+(/x/.test(r)?fill(r,x)+' = ':'')+num(b),'Beide Seiten sind gleich ✓'];
+}
+function mc(o){
+  const ws=[...new Set(o.wrongs.map(String))].filter(w=>w!==String(o.correct));
+  const opts=shuf([String(o.correct),...ws.slice(0,2)]);
+  return {say:o.say,who:o.who||'kolbi',options:opts,ci:opts.indexOf(String(o.correct)),explain:o.explain||'',hints:o.hints||[],after:o.after||null};
+}
+/* Rechenweg: a·v + b = c  (aktuelle Zeile steht schon im Heft) */
+function chain(a,b,c,v,sol){
+  const st=[];
+  if(b!==0){
+    const op=b>0?MINUS+' '+b:'+ '+(-b);
+    const bad=b>0?'+ '+b:MINUS+' '+(-b);
+    st.push(mc({say:'Isoliere schrittweise die Variable. Welcher Schritt kommt zuerst?',correct:op,wrongs:[bad,a>1?': '+a:'· 2',a>1?MINUS+' '+a:'+ 1'],
+      explain:'Erst die Zahl ohne '+v+' auf die andere Seite: Das Gegenteil von '+(b>0?'+':MINUS)+' ist '+(b>0?MINUS:'+')+'.',
+      hints:['Welche Zahl steht noch beim '+v+'?','Mit der Gegenrechnung bringst du sie auf die andere Seite.'],
+      after:{op:op,row:{l:fx(a,v),r:num(c-b)}}}));
+  }
+  if(a>1){
+    st.push(mc({say:b!==0?'Und jetzt?':'Isoliere die Variable. Welcher Schritt?',correct:': '+a,wrongs:['· '+a,MINUS+' '+a],
+      explain:a+v+' bedeutet '+a+' mal '+v+'. Das Gegenteil von „mal“ ist „geteilt“.',
+      hints:['Was steht noch vor dem '+v+'?','Mal ↔ geteilt'],
+      after:{op:': '+a,row:{l:v,r:num(sol)}}}));
+  }
+  return st;
+}
+function termWrongs(t){
+  const w=[];
+  if(t.c!==0){w.push(tstr({m:t.m,c:-t.c}));w.push(fx(Math.abs(t.c),'x'))}
+  if(t.m>1){w.push(tstr({m:1,c:t.m}));w.push('x : '+t.m)}
+  return w;
+}
+const tstr=t=>fx(t.m,'x')+(t.c?' '+sg(t.c):'');
+function finishAns(t,sol){t.sol=sol;return t}
+
+/* ===== Tabellen-Aufgaben ===== */
+const TH={
+ geld:{title:'Taschengeld',unit:'€',names:[['Ben','Mia','Leo'],['Jana','Tim','Lara'],['Emre','Nele','Paul']],
+   intro:(n,T)=>`${n[0]}, ${n[1]} und ${n[2]} bekommen zusammen ${T} € Taschengeld.`,
+   more:(n,b,k)=>`${n} bekommt ${k} € mehr als ${b}.`,less:(n,b,k)=>`${n} bekommt ${k} € weniger als ${b}.`,times:(n,b,m)=>`${n} bekommt ${m}-mal so viel wie ${b}.`,
+   noun:'Betrag',q:'Wie viel € bekommt jeder?',who:'zora',range:[10,40]},
+ alter:{title:'Altersrätsel',unit:'Jahre',names:[['Lea','Paul','Opa'],['Mia','Ben','Mama'],['Tom','Anna','Papa']],
+   intro:(n,T)=>`${n[0]}, ${n[1]} und ${n[2]} sind zusammen ${T} Jahre alt.`,
+   more:(n,b,k)=>`${n} ist ${k} Jahre älter als ${b}.`,less:(n,b,k)=>`${n} ist ${k} Jahre jünger als ${b}.`,times:(n,b,m)=>`${n} ist ${m}-mal so alt wie ${b}.`,
+   noun:'Alter',q:'Wie alt ist jeder?',who:'rex',range:[8,18]},
+ strecke:{title:'Radtour',unit:'km',names:[['Tag 1','Tag 2','Tag 3']],
+   intro:(n,T)=>`Eine Radtour über drei Tage ist insgesamt ${T} km lang.`,
+   more:(n,b,k)=>`Am ${n.slice(-1)}. Tag fahren sie ${k} km mehr als am ${b.slice(-1)}. Tag.`,less:(n,b,k)=>`Am ${n.slice(-1)}. Tag fahren sie ${k} km weniger als am ${b.slice(-1)}. Tag.`,times:(n,b,m)=>`Am ${n.slice(-1)}. Tag fahren sie ${m}-mal so weit wie am ${b.slice(-1)}. Tag.`,
+   noun:'Strecke',q:'Wie weit fahren sie an jedem Tag?',who:'zora',range:[8,25]},
+ stueck:{title:'Obstkorb',unit:'Stück',names:[['Äpfel','Birnen','Kiwis'],['Orangen','Bananen','Pflaumen']],
+   intro:(n,T)=>`Im Obstkorb liegen insgesamt ${T} Früchte: ${n[0]}, ${n[1]} und ${n[2]}.`,
+   more:(n,b,k)=>`Es gibt ${k} ${n} mehr als ${b}.`,less:(n,b,k)=>`Es gibt ${k} ${n} weniger als ${b}.`,times:(n,b,m)=>`Es gibt ${m}-mal so viele ${n} wie ${b}.`,
+   noun:'Anzahl',q:'Wie viele Früchte jeder Sorte gibt es?',who:'rex',range:[5,20]},
+ dreieck:{title:'Dreieck: Umfang',unit:'cm',names:[['a','b','c']],formula:'u = a + b + c',
+   intro:(n,T)=>`Ein Dreieck hat den Umfang u = ${T} cm.`,
+   more:(n,b,k)=>`Seite ${n} ist ${k} cm länger als Seite ${b}.`,less:(n,b,k)=>`Seite ${n} ist ${k} cm kürzer als Seite ${b}.`,times:(n,b,m)=>`Seite ${n} ist ${m}-mal so lang wie Seite ${b}.`,
+   noun:'Seite',q:'Wie lang ist jede Seite?',who:'zora',range:[5,20],geo:true},
+ winkel:{title:'Dreieck: Winkel',unit:'°',names:[['α','β','γ']],formula:'α + β + γ = 180°',
+   intro:()=>`In einem Dreieck beträgt die Winkelsumme 180°.`,
+   more:(n,b,k)=>`Winkel ${n} ist ${k}° größer als Winkel ${b}.`,less:(n,b,k)=>`Winkel ${n} ist ${k}° kleiner als Winkel ${b}.`,times:(n,b,m)=>`Winkel ${n} ist ${m}-mal so groß wie Winkel ${b}.`,
+   noun:'Winkel',q:'Wie groß ist jeder Winkel?',who:'zora',range:[15,60],angle:true,geo:true}
+};
+function genTable(key){return function(){
+  const th=TH[key];const names=pick(th.names);
+  let terms,A,B,sol,T,tries=0;
+  while(true){
+    tries++;
+    terms=[{m:1,c:0}].concat([0,1].map(()=>pick([{m:1,c:ri(2,12)},{m:1,c:-ri(2,9)},{m:ri(2,3),c:0}])));
+    A=terms.reduce((s,t)=>s+t.m,0);B=terms.reduce((s,t)=>s+t.c,0);
+    if(th.angle){
+      if((180-B)%A!==0)continue;sol=(180-B)/A;T=180;
+      if(sol<15||sol>70||terms.some(t=>{const v=t.m*sol+t.c;return v<10||v>150}))continue;
+    }else{sol=ri(th.range[0],th.range[1]);T=A*sol+B;if(terms.some(t=>t.m*sol+t.c<=0))continue}
+    if(terms[1].c===0&&terms[2].c===0&&tries<30)continue; /* meist mit Zahl */
+    break;
+  }
+  const vals=terms.map(t=>t.m*sol+t.c);
+  const eqL=terms.map(tstr).join(' + ');
+  const intro=[th.intro(names,T)];
+  terms.forEach((t,i)=>{if(i===0)return;intro.push(t.m>1?th.times(names[i],names[0],t.m):t.c>0?th.more(names[i],names[0],t.c):th.less(names[i],names[0],-t.c))});
+  const steps=[];
+  if(th.formula)steps.push(mc({say:'Welche Formel brauchst du?',who:'zora',correct:th.formula,wrongs:th.formula[0]==='u'?['A = a · b','u = a · b']:['α + β + γ = 90°','α · β · γ = 180°'],explain:'Das steht auf deiner Merkkarte.',hints:['Es geht um '+(th.formula[0]==='u'?'den Umfang.':'die Winkelsumme im Dreieck.')]}));
+  terms.forEach((t,i)=>{
+    if(i===0)return;
+    steps.push(mc({say:`x steht für „${names[0]}“. Welcher Term gehört zu „${names[i]}“?`,who:th.who,correct:tstr(t),wrongs:termWrongs(t).concat(['x + 1','x']),
+      explain:t.m>1?`„${t.m}-mal so viel“ heißt ${t.m} mal x: ${t.m}x.`:t.c>0?`„${t.c} mehr“ heißt: plus ${t.c}.`:`„${-t.c} weniger“ heißt: minus ${-t.c}.`,
+      hints:['Lies den Satz zu '+names[i]+' noch einmal genau.','mehr → +, weniger → −, „mal so viel“ → ·'],after:{cell:[[i,tstr(t)]]}}));
+  });
+  const flip=terms.findIndex(t=>t.c!==0);
+  let w1=terms.map((t,i)=>tstr(i===flip?{m:t.m,c:-t.c}:t)).join(' + ');
+  if(flip<0)w1=terms.map(tstr).join(' · ');
+  const w2=terms.slice(0,2).map(tstr).join(' + ');
+  steps.push(mc({say:'Stelle die Gleichung auf: Alle Teile zusammen ergeben '+num(T)+'.',who:'zora',correct:eqL+' = '+T,wrongs:[w1+' = '+T,w2+' = '+T,eqL+' = '+(T+5)],
+    explain:'Alle Terme aus der Tabelle werden addiert und sind gleich dem Gesamtwert.',hints:['Was steht in der Zeile „Gesamt“?','Schreibe alle Terme nacheinander mit + auf.'],
+    after:{row:{l:eqL,r:num(T)},cell:[[3,eqL+' = '+T]]}}));
+  steps.push(mc({say:'Fasse zusammen.',correct:lin(A,B,'x'),wrongs:B!==0?[lin(A,-B,'x'),lin(A+1,B,'x'),lin(Math.max(A-1,1),B,'x')]:[lin(A+1,0,'x'),lin(A-1,0,'x'),lin(A+2,0,'x')],
+    explain:`Zähle alle x zusammen (${A}x) und alle Zahlen für sich${B!==0?` (${num(B)})`:''}.`,hints:['Wie viele x sind es insgesamt?','Die Zahlen für sich rechnen – achte auf + und −.'],after:{row:{l:lin(A,B,'x'),r:num(T)}}}));
+  chain(A,B,T,'x',sol).forEach(s=>steps.push(s));
+  const j=pick([1,2]);
+  const t=terms[j],vj=vals[j];
+  steps.push(mc({say:'Rechenfrage: '+th.q.replace('jeder','„'+names[j]+'“').replace(/^Wie (viel|viele|weit|alt|groß|lang) /,'Wie $1 ').replace('„'+names[j]+'“?','?')+' Setze x = '+sol+' in den Term von '+names[j]+' ein ('+tstr(t)+').',who:'rex',
+    correct:num(vj)+' '+th.unit,wrongs:[num(sol)+' '+th.unit,num(sol-t.c)+' '+th.unit,num(vj+t.m+1)+' '+th.unit],
+    explain:'x = '+sol+' einsetzen: '+fill(tstr(t),sol)+' = '+num(vj)+'.',hints:['x ist nur '+names[0]+'.','Setze '+sol+' für x ein und rechne.']}));
+  const t0={station:'annahme',title:th.title,intro:intro.join(' '),
+    table:{heads:names,noun:th.noun,total:num(T)+' '+th.unit},cells:[ 'x','?','?','' ],
+    rows:[],notes:[],steps,sol,
+    eq:[eqL,String(T)],
+    answer:names.map((n,i)=>(th.geo?th.noun+' ':'')+n+': '+num(vals[i])+' '+th.unit),
+    probe:[ 'Probe: '+vals.map(num).join(' + ')+' = '+num(vals.reduce((a,b)=>a+b,0))+' ✓ (Gesamt: '+num(T)+' '+th.unit+')'],
+    svg:th.geo&&!th.angle?tri(names):th.angle?tri(names,true):null};
+  return t0;
+}}
+function tri(n,ang){return `<svg viewBox="0 0 220 110" width="220" class="sk"><polygon points="20,95 200,95 90,15" fill="none" stroke="currentColor" stroke-width="3"/><text x="105" y="108" font-size="14" fill="currentColor">${ang?'':n[0]}</text><text x="38" y="52" font-size="14" fill="currentColor">${ang?'':n[1]}</text><text x="156" y="52" font-size="14" fill="currentColor">${ang?'':n[2]}</text>${ang?`<text x="28" y="90" font-size="15" fill="currentColor">${n[0]}</text><text x="178" y="90" font-size="15" fill="currentColor">${n[1]}</text><text x="86" y="40" font-size="15" fill="currentColor">${n[2]}</text>`:''}</svg>`}
+function rect(a,b){return `<svg viewBox="0 0 220 120" width="220" class="sk"><rect x="30" y="20" width="160" height="70" fill="none" stroke="currentColor" stroke-width="3"/><text x="85" y="110" font-size="15" fill="currentColor">${a}</text><text x="196" y="60" font-size="15" fill="currentColor">${b}</text></svg>`}
+
+/* ===== Alltag: n·x ± f = T ===== */
+function genPrice(){
+  const ctx=pick([
+   {s:'Ein Heft kostet x €. ',t:(n,f,T,m)=>`${n} Hefte und ein Zirkel für ${f} € kosten zusammen ${T} €.`,q:'Was kostet ein Heft?',u:'€',minus:false},
+   {s:'Eine Eintrittskarte kostet x €. ',t:(n,f,T,m)=>`${n} Karten und ein Programmheft für ${f} € kosten zusammen ${T} €.`,q:'Was kostet eine Karte?',u:'€',minus:false},
+   {s:'Ein Pizzastück kostet x €. ',t:(n,f,T,m)=>`${n} Stücke kosten mit einem Gutschein über ${f} € zusammen ${T} €.`,q:'Was kostet ein Stück?',u:'€',minus:true},
+   {s:'Ein Monat im Handyvertrag kostet x €. ',t:(n,f,T,m)=>`Für ${n} Monate zahlt Lena einmalig ${f} € Anschlussgebühr und insgesamt ${T} €.`,q:'Wie viel kostet ein Monat?',u:'€',minus:false}
+  ]);
+  const n=ri(3,8),f=ri(2,9),sol=ri(2,9),b=ctx.minus?-f:f,T=n*sol+b;
+  const eq=lin(n,b,'x');
+  const steps=[mc({say:'Stelle die Gleichung auf. x ist der gesuchte Preis.',who:'zora',correct:eq+' = '+T,wrongs:[lin(n,-b,'x')+' = '+T,lin(Math.abs(b),n,'x')+' = '+T,eq+' = '+(T+f)],
+    explain:ctx.minus?'Der Gutschein wird abgezogen: minus '+f+'.':'Die feste Zahl kommt dazu: plus '+f+'.',hints:['Wie oft kommt x vor?','Wird die feste Zahl addiert oder abgezogen?'],after:{row:{l:eq,r:num(T)}}})];
+  chain(n,b,T,'x',sol).forEach(s=>steps.push(s));
+  return {station:'annahme',title:'Alltag',intro:ctx.s+ctx.t(n,f,T)+' '+ctx.q,steps,rows:[],notes:[],cells:null,table:null,sol,eq:[eq,String(T)],
+    answer:['Antwortsatz: Es kostet '+num(sol)+' €.'],probe:probeLines(eq,String(T),sol)};
+}
+
+/* ===== Rätsel ===== */
+const MW={2:'Doppelte',3:'Dreifache',4:'Vierfache',5:'Fünffache',6:'Sechsfache'};
+function genR1(){
+  const m=ri(2,6),k=ri(2,15),minus=Math.random()<.5,sol=ri(3,15),b=minus?-k:k,c=m*sol+b,eq=lin(m,b,'x');
+  const steps=[mc({say:'Übersetze das Rätsel in eine Gleichung. x ist die gesuchte Zahl.',who:'zora',correct:eq+' = '+c,wrongs:[lin(m,-b,'x')+' = '+c,lin(Math.abs(b),m,'x')+' = '+c,lin(m+1,b,'x')+' = '+c],
+    explain:`„Das ${MW[m]}“ heißt ${m}·x, „${minus?'vermindert':'vermehrt'} um ${k}“ heißt ${minus?'minus':'plus'} ${k}.`,hints:['Was passiert zuerst mit der Zahl x?','vermehrt → +, vermindert → −'],after:{row:{l:eq,r:num(c)}}})];
+  chain(m,b,c,'x',sol).forEach(s=>steps.push(s));
+  return {station:'raetsel',title:'Zahlenrätsel',intro:`Das ${MW[m]} einer Zahl, ${minus?'vermindert':'vermehrt'} um ${k}, ergibt ${c}. Wie heißt die Zahl?`,steps,rows:[],notes:[],cells:null,table:null,sol,eq:[eq,String(c)],
+    answer:['Antwortsatz: Die gesuchte Zahl ist '+num(sol)+'.'],probe:probeLines(eq,String(c),sol)};
+}
+function genR2(){
+  const m=ri(3,6),sol=ri(2,12),k=(m-1)*sol,eq0=fx(m,'x')+' = x + '+k;
+  const steps=[mc({say:'Stelle die Gleichung auf. x ist die gesuchte Zahl.',who:'zora',correct:eq0,wrongs:[fx(m,'x')+' = '+k,fx(m,'x')+' + x = '+k],
+    explain:`Das ${MW[m]} (${m}x) ist so groß wie die Zahl plus ${k}.`,hints:['Was steht links, was rechts vom Gleichheitszeichen?'],after:{row:{l:fx(m,'x'),r:'x + '+k}}}),
+   mc({say:'x steht auf beiden Seiten. Welcher Schritt?',correct:MINUS+' x',wrongs:['+ x',': x'],explain:'Rechts soll kein x mehr stehen: Das Gegenteil von „+ x“ ist „− x“.',hints:['Auf welcher Seite soll das x bleiben?'],after:{op:MINUS+' x',row:{l:fx(m-1,'x'),r:String(k)}}})];
+  chain(m-1,0,k,'x',sol).forEach(s=>steps.push(s));
+  return {station:'raetsel',title:'Zahlenrätsel',intro:`Das ${MW[m]} einer Zahl ist um ${k} größer als die Zahl selbst. Wie heißt die Zahl?`,steps,rows:[],notes:[],cells:null,table:null,sol,eq:[fx(m,'x'),'x + '+k],
+    answer:['Antwortsatz: Die gesuchte Zahl ist '+num(sol)+'.'],probe:probeLines(fx(m,'x'),'x + '+k,sol)};
+}
+function genAge(){
+  const m=ri(2,4),sol=ri(7,16),T=(m+1)*sol,A=m+1;
+  const eqL='x + '+fx(m,'x');
+  const steps=[mc({say:'x ist das Alter des Kindes. Stelle die Gleichung auf.',who:'rex',correct:eqL+' = '+T,wrongs:['x + x + '+m+' = '+T,fx(m,'x')+' = '+T,'x · '+fx(m,'x')+' = '+T],
+    explain:`Das Elternteil ist ${m}-mal so alt: ${m}x. Beide zusammen: x + ${m}x.`,hints:['Wie alt ist das Elternteil, ausgedrückt mit x?'],after:{row:{l:eqL,r:String(T)}}}),
+   mc({say:'Fasse zusammen.',correct:fx(A,'x'),wrongs:[fx(A+1,'x'),fx(m,'x'),'x'],explain:'1x + '+m+'x = '+A+'x',hints:['x + x + x … wie viele x sind es?'],after:{row:{l:fx(A,'x'),r:String(T)}}})];
+  chain(A,0,T,'x',sol).forEach(s=>steps.push(s));
+  steps.push(mc({say:'Realitäts-Check: Wie alt ist dann das Elternteil?',who:'rex',correct:(m*sol)+' Jahre',wrongs:[sol+' Jahre',(sol+m)+' Jahre'],explain:m+' · '+sol+' = '+(m*sol),hints:['Das Elternteil ist '+m+' mal x.']}));
+  return {station:'raetsel',title:'Altersrätsel',intro:`Ein Elternteil ist ${m}-mal so alt wie sein Kind. Zusammen sind sie ${T} Jahre alt. Wie alt sind beide?`,steps,rows:[],notes:[],cells:null,table:null,sol,eq:[eqL,String(T)],
+    answer:['Kind: '+sol+' Jahre','Elternteil: '+(m*sol)+' Jahre'],probe:[`Probe: ${sol} + ${m*sol} = ${T} ✓`]};
+}
+
+/* ===== Mischung ===== */
+function genMix(){
+  const p2=ri(3,6),p1=p2+ri(2,4),W=pick([10,20,30,40]),sol=ri(3,W-3),T=p1*sol+p2*(W-sol),A=p1-p2,B=p2*W;
+  const e0=`${p1} · x + ${p2} · (${W} ${MINUS} x)`;
+  const e1=`${fx(p1,'x')} + ${B} ${MINUS} ${fx(p2,'x')}`;
+  const e2=lin(A,B,'x');
+  const steps=[mc({say:'x sind die kg von Sorte A. Wie viel kg bleiben für Sorte B? Stelle die Gleichung auf.',who:'kolbi',correct:e0+' = '+T,
+    wrongs:[`${p1} · x + ${p2} · x = ${T}`,`${p1} · x + ${p2} · (${W} + x) = ${T}`],explain:`Sorte B hat (${W} ${MINUS} x) kg. Preis = kg · Preis pro kg.`,hints:['Zusammen sind es '+W+' kg.','Sorte B: '+W+' kg minus die kg von A.'],after:{row:{l:e0,r:String(T)}}}),
+   mc({say:'Löse die Klammern auf.',correct:e1,wrongs:[`${fx(p1,'x')} + ${B} + ${fx(p2,'x')}`,`${fx(p1,'x')} + ${p2*W-1} ${MINUS} ${fx(p2,'x')}`],explain:`${p2} · (${W} ${MINUS} x) = ${B} ${MINUS} ${fx(p2,'x')}. Das Minus gilt für beides in der Klammer!`,hints:['Die Zahl vor der Klammer mal jede Zahl in der Klammer.','Minus mal x bleibt minus.'],after:{row:{l:e1,r:String(T)}}}),
+   mc({say:'Fasse zusammen.',correct:e2,wrongs:[lin(A,-B,'x'),lin(p1+p2,B,'x'),lin(A+1,B,'x')],explain:`${p1}x ${MINUS} ${p2}x = ${A}x`,hints:['Die x für sich, die Zahlen für sich.'],after:{row:{l:e2,r:String(T)}}})];
+  chain(A,B,T,'x',sol).forEach(s=>steps.push(s));
+  steps.push(mc({say:'Rechenfrage: Wie viel kg sind von Sorte B in der Mischung?',who:'rex',correct:(W-sol)+' kg',wrongs:[sol+' kg',W+' kg',(W-sol+3)+' kg',(W-sol+7)+' kg'],explain:W+' − '+sol+' = '+(W-sol),hints:['Insgesamt '+W+' kg.']}));
+  return {station:'misch',title:'Mischung',intro:`Für eine Nussmischung werden insgesamt ${W} kg gemischt. Sorte A kostet ${p1} € pro kg, Sorte B kostet ${p2} € pro kg. Die ganze Mischung kostet ${T} €. Wie viel kg von Sorte A sind darin?`,steps,rows:[],notes:[],cells:null,table:null,sol,eq:[e0,String(T)],
+    answer:['Sorte A: '+sol+' kg','Sorte B: '+(W-sol)+' kg'],probe:[`Probe: ${p1} · ${sol} + ${p2} · ${W-sol} = ${p1*sol+p2*(W-sol)} ✓ (Preis: ${T} €)`]};
+}
+
+/* ===== Prüfstand: reine Gleichungen ===== */
+function genPA(){
+  const a=ri(2,9),b=pick([-1,1])*ri(2,12),sol=ri(2,12),c=a*sol+b,eq=lin(a,b,'x');
+  return {station:'pruef',title:'Gleichung lösen',intro:'Löse die Gleichung.',steps:chain(a,b,c,'x',sol),rows:[{l:eq,r:num(c)}],notes:[],cells:null,table:null,sol,eq:[eq,String(c)],answer:['L = { '+num(sol)+' }'],probe:probeLines(eq,String(c),sol)};
+}
+function genPB1(){
+  let a,b,c,sol,d;
+  do{a=ri(2,6);b=pick([-1,1])*ri(1,8);c=pick([-1,1])*ri(1,9);sol=ri(2,12);d=a*(sol+b)+c}while(d<=0||a*b+c===0);
+  const e0=`${a} · (x ${sg(b)}) ${sg(c)}`;
+  const e1=`${fx(a,'x')} ${sg(a*b)} ${sg(c)}`,B=a*b+c,e2=lin(a,B,'x');
+  const steps=[mc({say:'Löse die Klammern auf.',correct:e1,wrongs:[`${fx(a,'x')} ${sg(-a*b)} ${sg(c)}`,`${fx(a,'x')} ${sg(b)} ${sg(c)}`],explain:`${a} mal x und ${a} mal ${num(b)} = ${num(a*b)}. Achte auf das Vorzeichen!`,hints:['Zahl vor der Klammer mal jedes Glied in der Klammer.'],after:{row:{l:e1,r:String(d)}}}),
+   mc({say:'Fasse zusammen.',correct:e2,wrongs:[lin(a,-B,'x'),lin(a,Math.abs(a*b)+Math.abs(c),'x'),lin(a,B+2,'x')],explain:`${num(a*b)} ${sg(c)} = ${num(B)}`,hints:['Die beiden Zahlen ohne x zusammenrechnen.'],after:{row:{l:e2,r:String(d)}}})];
+  chain(a,B,d,'x',sol).forEach(s=>steps.push(s));
+  return {station:'pruef',title:'Klammer auflösen',intro:'Löse die Gleichung.',steps,rows:[{l:e0,r:String(d)}],notes:[],cells:null,table:null,sol,eq:[e0,String(d)],answer:['L = { '+sol+' }'],probe:probeLines(e0,String(d),sol)};
+}
+function genPB2(){
+  const q=ri(1,4),p=q+ri(2,4),a=ri(1,6),b=ri(1,6),sol=ri(2,10),A=p-q,B=p*a-q*b,r=A*sol+B;
+  const e0=`${p} · (x + ${a}) ${MINUS} ${q} · (x + ${b})`;
+  const e1=`${fx(p,'x')} + ${p*a} ${MINUS} ${fx(q,'x')} ${MINUS} ${q*b}`,e2=lin(A,B,'x');
+  const steps=[mc({say:'Löse die Klammern auf. Achtung beim Minus vor der zweiten Klammer!',correct:e1,wrongs:[`${fx(p,'x')} + ${p*a} ${MINUS} ${fx(q,'x')} + ${q*b}`,`${fx(p,'x')} + ${a} ${MINUS} ${fx(q,'x')} ${MINUS} ${b}`],explain:`Das Minus gehört zu ${q} und wirkt auf alles in der Klammer: ${MINUS}${q}x und ${MINUS}${q*b}.`,hints:['Jede Klammer einzeln ausmultiplizieren.','Minus mal Plus ergibt Minus.'],after:{row:{l:e1,r:num(r)}}}),
+   mc({say:'Fasse zusammen.',correct:e2,wrongs:[lin(A,-B,'x'),lin(p+q,B,'x'),lin(A,p*a+q*b,'x')],explain:`${p}x ${MINUS} ${q}x = ${A}x  und  ${p*a} ${MINUS} ${q*b} = ${num(B)}`,hints:['x-Terme zusammen, Zahlen zusammen.'],after:{row:{l:e2,r:num(r)}}})];
+  chain(A,B,r,'x',sol).forEach(s=>steps.push(s));
+  return {station:'pruef',title:'Zwei Klammern',intro:'Löse die Gleichung.',steps,rows:[{l:e0,r:num(r)}],notes:[],cells:null,table:null,sol,eq:[e0,String(r)],answer:['L = { '+sol+' }'],probe:probeLines(e0,String(r),sol)};
+}
+function genPC(){
+  let a,c,b,d,sol;
+  do{c=ri(1,5);a=c+ri(2,5);b=pick([-1,1])*ri(2,12);sol=ri(2,10);d=(a-c)*sol+b}while(false);
+  const l0=lin(a,b,'x'),r0=lin(c,d,'x'),l1=lin(a-c,b,'x');
+  const steps=[mc({say:'x steht auf beiden Seiten. Welcher Schritt?',correct:MINUS+' '+fx(c,'x'),wrongs:['+ '+fx(c,'x'),'· '+c],explain:'Das kleinere x (rechts) verschwindet, wenn du es abziehst.',hints:['Das x mit der kleineren Zahl soll weg.'],after:{op:MINUS+' '+fx(c,'x'),row:{l:l1,r:num(d)}}})];
+  chain(a-c,b,d,'x',sol).forEach(s=>steps.push(s));
+  return {station:'pruef',title:'x auf beiden Seiten',intro:'Löse die Gleichung.',steps,rows:[{l:l0,r:r0}],notes:[],cells:null,table:null,sol,eq:[l0,r0],answer:['L = { '+sol+' }'],probe:probeLines(l0,r0,sol)};
+}
+
+/* ===== Geometrie ===== */
+function genRect(){
+  const kind=pick(['d','m']);
+  let sol,u,a,b,e0,e1,e2,A,B,intro;
+  if(kind==='d'){
+    const d=ri(2,9);sol=ri(4,15);u=2*sol+2*(sol+d);A=4;B=2*d;
+    e0=`2 · x + 2 · (x + ${d})`;e1=`2x + 2x + ${2*d}`;e2=lin(4,B,'x');
+    intro=`Ein Rechteck hat den Umfang u = ${u} cm. Die Seite b ist ${d} cm länger als die Seite a. Berechne a und b.`;
+    a=sol;b=sol+d;
+  }else{
+    const m=ri(2,4);sol=ri(3,12);u=2*m*sol+2*sol;A=2*m+2;B=0;
+    e0=`2 · ${fx(m,'x')} + 2 · x`;e1=null;e2=fx(A,'x');
+    intro=`Ein Rechteck hat den Umfang u = ${u} cm. Die Seite a ist ${m}-mal so lang wie die Seite b. Berechne a und b.`;
+    a=m*sol;b=sol;
+  }
+  const steps=[mc({say:'Welche Formel brauchst du?',who:'zora',correct:'u = 2 · a + 2 · b',wrongs:['A = a · b','u = a + b'],explain:'Das steht in deinem Merkkasten.',hints:['Es geht um den Umfang u.']}),
+   mc({say:'Setze ein. Das gesuchte Stück heißt x (die Seite '+(kind==='d'?'a':'b')+').',who:'zora',correct:e0+' = '+u,wrongs:[e0.replace(/2 ·/g,'')+' = '+u,e0.replace('+','·')+' = '+u],explain:'In die Formel u = 2 · a + 2 · b werden a und b als Terme eingesetzt.',hints:['Die andere Seite ausgedrückt mit x.'],after:{row:{l:e0,r:String(u)}}})];
+  if(e1)steps.push(mc({say:'Löse die Klammern auf.',correct:e1,wrongs:[`2x + x + ${d(e0)}`,`2x + 2x + ${d(e0)+2}`],explain:'2 mal x und 2 mal die Zahl.',hints:['Zahl vor der Klammer mal jedes Glied.'],after:{row:{l:e1,r:String(u)}}}));
+  steps.push(mc({say:'Fasse zusammen.',correct:e2,wrongs:[lin(A+1,B,'x'),lin(A-1,B,'x'),lin(A,-B,'x')].filter(s=>s!==e2),explain:'Zähle die x zusammen.',hints:['Wie viele x insgesamt?'],after:{row:{l:e2,r:String(u)}}}));
+  chain(A,B,u,'x',sol).forEach(s=>steps.push(s));
+  return {station:'zeichen',title:'Rechteck: Umfang',intro,svg:rect(kind==='d'?'a = x':'b = x',kind==='d'?'b = x + '+(b-a):'a = '+(a/b)+'x'),steps,rows:[],notes:[],cells:null,table:null,sol,eq:[e0,String(u)],
+    answer:['Seite a: '+a+' cm','Seite b: '+b+' cm'],probe:[`Probe: 2 · ${a} + 2 · ${b} = ${2*a+2*b} ✓ (u = ${u} cm)`]};
+}
+function d(e){return parseInt(e.match(/\+ (\d+)\)/)[1])*2}
+function genSquare(){
+  const sol=ri(3,20),u=4*sol;
+  const steps=[mc({say:'Welche Formel brauchst du?',who:'zora',correct:'u = a + a + a + a',wrongs:['A = a · a','u = a + a'],explain:'Beim Quadrat sind alle vier Seiten gleich lang.',hints:['Umfang = alle Seiten zusammen.']}),
+   mc({say:'Setze ein und fasse zusammen.',correct:'4x',wrongs:['x · 4 + 4','x + 4'],explain:'x + x + x + x = 4x',hints:['Vier gleiche Seiten.'],after:{row:{l:'x + x + x + x',r:String(u)}}})];
+  steps[1].after={row:{l:'x + x + x + x',r:String(u)}};
+  steps.push(mc({say:'Fasse zusammen.',correct:'4x',wrongs:['x4','x + 4'].map(s=>s),explain:'Vier x: 4x',hints:['Vier gleiche Seiten.'],after:{row:{l:'4x',r:String(u)}}}));
+  steps.splice(1,1);
+  chain(4,0,u,'x',sol).forEach(s=>steps.push(s));
+  steps.unshift();
+  return {station:'zeichen',title:'Quadrat: Umfang',intro:`Ein Quadrat hat den Umfang u = ${u} cm. Wie lang ist eine Seite?`,svg:rect('a = x','a = x'),steps:[steps[0],mc({say:'Setze ein: Welche Gleichung stimmt?',who:'zora',correct:'x + x + x + x = '+u,wrongs:['x · x = '+u,'x + x = '+u],explain:'Vier Seiten, jede x lang.',hints:['u = a + a + a + a']}) ,...steps.slice(1)],rows:[],notes:[],cells:null,table:null,sol,eq:['x + x + x + x',String(u)],answer:['Seitenlänge a = '+sol+' cm'],probe:[`Probe: 4 · ${sol} = ${u} ✓`]};
+}
+function genTriA(){
+  const g=pick([4,6,8,10,12]),sol=ri(3,15),A=g*sol/2,unk=pick(['g','h']),k=g/2;
+  const e0=`x · ${g} : 2`,e1=fx(k,'x');
+  const steps=[mc({say:'Welche Formel brauchst du?',who:'zora',correct:'A = g · h : 2',wrongs:['A = g · h','u = g + h'],explain:'Für die Fläche eines Dreiecks.',hints:['Fläche vom Dreieck: Grundseite mal Höhe geteilt durch 2.']}),
+   mc({say:'Setze ein. Die gesuchte Größe ist x.',who:'zora',correct:e0+' = '+A,wrongs:['x · '+g+' = '+A,'x + '+g+' : 2 = '+A],explain:'g · h : 2 mit den Werten.',hints:['Eine Größe ist bekannt: '+g+' cm.'],after:{row:{l:e0,r:String(A)}}}),
+   mc({say:'Vereinfache.',correct:e1,wrongs:[fx(g,'x'),fx(g+2,'x'),fx(k+1,'x')],explain:g+' : 2 = '+k+', also '+k+'x.',hints:['x · '+g+' : 2 – was ist '+g+' : 2?'],after:{row:{l:e1,r:String(A)}}})];
+  chain(k,0,A,'x',sol).forEach(s=>steps.push(s));
+  return {station:'zeichen',title:'Dreieck: Fläche',intro:`Ein Dreieck hat die Fläche A = ${A} cm². Die ${unk==='g'?'Höhe h':'Grundseite g'} ist ${g} cm lang. Wie lang ist die ${unk==='g'?'Grundseite g':'Höhe h'}?`,svg:tri(unk==='g'?['g = x','','h = '+g]:['g = '+g,'','h = x']).replace(/<text[^>]*>\s*<\/text>/g,''),steps,rows:[],notes:[],cells:null,table:null,sol,eq:[e0,String(A)],
+    answer:[(unk==='g'?'Grundseite g':'Höhe h')+' = '+sol+' cm'],probe:[`Probe: ${sol} · ${g} : 2 = ${A} ✓`]};
+}
+
+const GENS={
+  pruef:[genPA,genPA,genPB1,genPB2,genPC],
+  annahme:[genTable('geld'),genTable('strecke'),genTable('stueck'),genPrice,genPrice],
+  raetsel:[genR1,genR2,genAge,genTable('alter')],
+  misch:[genMix],
+  zeichen:[genTable('dreieck'),genTable('winkel'),genRect,genSquare,genTriA],
+};
+GENS.probe=[].concat(GENS.pruef,GENS.annahme,GENS.raetsel,GENS.misch,GENS.zeichen);
+const STATIONS=[
+ {id:'pruef',name:'Prüfstand',sub:'Gleichungen lösen',part:0,who:'kolbi',hello:'Erst die Technik! Wir lösen Gleichungen Schritt für Schritt.'},
+ {id:'annahme',name:'Annahme',sub:'Gleichungen aufstellen',part:1,who:'zora',hello:'Kunden bringen Aufgaben. Wir machen daraus eine Gleichung.'},
+ {id:'raetsel',name:'Tank-Rätsel',sub:'Zahlen- & Altersrätsel',part:2,who:'rex',hello:'Wuff! Hier warten knifflige Rätsel.'},
+ {id:'misch',name:'Motor-Mix',sub:'Mischungen',part:3,who:'kolbi',hello:'Wir mischen Sorten – mit Gleichungen kein Problem.'},
+ {id:'zeichen',name:'Zeichentisch',sub:'Geometrie mit Gleichungen',part:4,who:'zora',hello:'Skizze, Formel, Gleichung – so geht’s.'},
+ {id:'probe',name:'Probefahrt',sub:'Alles gemischt',part:5,who:'rex',hello:'Probefahrt! Alles durcheinander – du schaffst das.'}
+];
+
+/* ===== Fortschritt ===== */
+let state={done:{}};
+try{const s=JSON.parse(localStorage.getItem('garage-v1')||'null');if(s&&s.done)state=s}catch(e){}
+function save(){try{localStorage.setItem('garage-v1',JSON.stringify(state))}catch(e){}}
+const partOn=i=>(state.done[STATIONS[i].id]||0)>=2;
+
+/* ===== UI ===== */
+const app=document.getElementById('app');
+const comp=k=>THEME.comp[k];
+function bike(){
+  const on=i=>partOn(i)?' on':'';
+  return `<svg class="bike" viewBox="0 0 360 190" width="100%" role="img" aria-label="Motorrad">
+  <g class="part${on(0)}"><circle cx="70" cy="140" r="38"/><circle cx="70" cy="140" r="6"/></g>
+  <path class="part${on(1)}" d="M70 140 L130 92 L215 92 L255 140 M130 92 L152 140 L215 140"/>
+  <rect class="part fillp${on(2)}" x="140" y="62" width="70" height="26" rx="12"/>
+  <rect class="part fillp${on(3)}" x="150" y="100" width="60" height="38" rx="6"/>
+  <g class="part${on(4)}"><circle cx="290" cy="140" r="38"/><path d="M255 140 L282 70 M268 66 L300 62"/></g>
+  <circle class="part lamp${on(5)}" cx="312" cy="80" r="12"/></svg>`;
+}
+function home(){
+  const done=THEME.parts.map((_,i)=>partOn(i)).filter(Boolean).length;
+  app.innerHTML=`<div class="top"><div><h1>${THEME.title}</h1><div class="mute">${THEME.sub}</div></div></div>
+  <div class="card bubble"><div class="av">${comp('zora').e}</div><div class="t"><div class="who">${comp('zora').n}</div>${done===6?'Das Motorrad ist fertig! Du kannst trotzdem jede Station weiter üben.':'Für jedes Teil brauchst du 2 gelöste Aufträge. Such dir eine Station aus.'}</div></div>
+  <div class="card">${bike()}<div class="mute" style="text-align:center">${done} von 6 Teilen eingebaut</div></div>
+  <div class="grid">${STATIONS.map((s,i)=>`<button class="st" data-i="${i}"><div class="av" style="width:42px;height:42px;font-size:22px">${comp(s.who).e}</div><div><b>${s.name}</b><small>${s.sub}</small><div class="dots"><i class="${(state.done[s.id]||0)>0?'f':''}"></i><i class="${(state.done[s.id]||0)>1?'f':''}"></i></div></div></button>`).join('')}</div>`;
+  app.querySelectorAll('.st').forEach(b=>b.onclick=()=>startStation(+b.dataset.i));
+}
+let cur=null;
+function startStation(i){cur={st:STATIONS[i],task:null,si:0,answered:false,hint:0,chosen:-1};nextTask()}
+function nextTask(){
+  cur.task=pick(GENS[cur.st.id])();
+  cur.task.rows=(cur.task.rows||[]).map(r=>({...r}));
+  cur.task.cells=cur.task.cells?[...cur.task.cells]:null;
+  cur.si=0;cur.answered=false;cur.hint=0;cur.chosen=-1;cur.fin=false;
+  cur.intro=true;render();
+}
+function apply(a){
+  const t=cur.task;if(!a)return;
+  if(a.op!==undefined&&t.rows.length)t.rows[t.rows.length-1].op=a.op;
+  if(a.row)t.rows.push({...a.row});
+  if(a.cell)a.cell.forEach(([i,s])=>{t.cells[i]=s});
+}
+function tableHtml(t){
+  if(!t.table)return '';
+  const c=t.cells;
+  return `<table class="tb"><tr><th></th>${t.table.heads.map(h=>`<th>${h}</th>`).join('')}</tr>
+  <tr><th>${t.table.noun}</th>${[0,1,2].map(i=>`<td>${c[i]}</td>`).join('')}</tr>
+  <tr><th>Gesamt</th><td colspan="3">${t.table.total}</td></tr>
+  <tr><th>Gleichung</th><td colspan="3">${c[3]||'&nbsp;'}</td></tr></table>`;
+}
+function heft(t,extra){
+  const rows=t.rows.map(r=>`<div class="row"><span class="l">${r.l}</span><span>=</span><span>${r.r}</span><span class="op">${r.op?'| '+r.op:''}</span></div>`).join('');
+  return (rows||extra)?`<div class="heft">${rows}${extra||''}</div>`:'';
+}
+function render(){
+  const {st,task:t}=cur;
+  const step=t.steps[cur.si];
+  let h=`<div class="top"><button class="btn alt" id="back">← Garage</button><b style="font:700 22px 'Barlow Condensed'">${st.name}</b></div>`;
+  h+=`<div class="card"><h3>${t.title}</h3><p style="margin:6px 0">${t.intro}</p>${t.svg?`<div class="sk">${t.svg}</div>`:''}${tableHtml(t)}</div>`;
+  if(cur.fin){
+    h+=heft(t,t.probe.concat(t.answer).map(s=>`<div class="note">${s}</div>`).join(''));
+    h+=`<div class="card bubble"><div class="av">${comp('rex').e}</div><div class="t"><div class="who">${comp('rex').n}</div>Geschafft! Gut gemacht. 🎉</div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn yel" id="nx">Nächster Auftrag</button><button class="btn alt" id="bk2">Zur Garage</button></div>`;
+  }else{
+    h+=heft(t);
+    const c=comp(step.who);
+    h+=`<div class="card"><div class="bubble"><div class="av">${c.e}</div><div class="t"><div class="who">${c.n}</div>${step.say}</div></div>`;
+    step.options.forEach((o,i)=>{
+      let cl='opt';if(cur.answered){if(i===step.ci)cl+=' ok';else if(i===cur.chosen)cl+=' no'}
+      h+=`<button class="${cl}" data-i="${i}" ${cur.answered?'disabled':''}>${o}</button>`;
+    });
+    if(cur.answered){
+      const good=cur.chosen===step.ci;
+      h+=`<div class="fb ${good?'ok':'no'}"><b>${good?pick(CHEER):pick(TRY)}</b>${good?'':' Richtig ist: <b>'+step.options[step.ci]+'</b>.'} ${step.explain}</div>
+      <div style="margin-top:10px"><button class="btn" id="wt">Weiter</button></div>`;
+    }else{
+      h+=`<div style="margin-top:6px"><button class="btn alt" id="help">Ich brauche Hilfe</button></div>`;
+      if(cur.hint>0)h+=step.hints.slice(0,cur.hint).map(x=>`<div class="hint">💡 ${x}</div>`).join('');
+    }
+    h+='</div>';
+  }
+  app.innerHTML=h;
+  app.querySelector('#back').onclick=home;
+  const q=id=>app.querySelector(id);
+  if(q('#bk2'))q('#bk2').onclick=home;
+  if(q('#nx'))q('#nx').onclick=nextTask;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur.chosen=+b.dataset.i;cur.answered=true;apply(step.after);render()});
+  if(q('#help'))q('#help').onclick=()=>{cur.hint=Math.min(cur.hint+1,Math.max(step.hints.length,1));if(!step.hints.length)step.hints.push('Lies die Aufgabe noch einmal genau.');render()};
+  if(q('#wt'))q('#wt').onclick=()=>{
+    cur.si++;cur.answered=false;cur.hint=0;cur.chosen=-1;
+    if(cur.si>=t.steps.length){cur.fin=true;const id=st.id;if(id!=='probe'){state.done[id]=(state.done[id]||0)+1}else{state.done.probe=(state.done.probe||0)+1}save()}
+    render();window.scrollTo(0,0);
+  };
+}
+
+/* ===== Selbsttest ===== */
+function selfTest(N=300){
+  const errs=[];
+  Object.keys(GENS).filter(k=>k!=='probe').forEach(k=>GENS[k].forEach((g,gi)=>{
+    for(let n=0;n<N;n++){
+      let t;
+      try{t=g();}catch(e){errs.push(k+gi+' throw '+e.message);break}
+      const tag=k+'#'+gi+' '+t.title;
+      try{
+        const x=t.sol;
+        if(Math.abs(ev(t.eq[0],x)-ev(t.eq[1],x))>1e-9)errs.push(tag+' Gleichung falsch: '+t.eq.join(' = ')+' x='+x);
+        const rows=(t.rows||[]).map(r=>({...r}));
+        const tt={rows,cells:t.cells?[...t.cells]:null};
+        const save_=cur;cur={task:tt};
+        t.steps.forEach((s,i)=>{
+          if(new Set(s.options).size!==3)errs.push(tag+' step '+i+' Optionen: '+s.options.join(' | '));
+          if(s.ci<0)errs.push(tag+' step '+i+' ci');
+          apply(s.after);
+        });
+        cur=save_;
+        rows.forEach(r=>{if(Math.abs(ev(r.l,x)-ev(r.r,x))>1e-9)errs.push(tag+' Zeile falsch: '+r.l+' = '+r.r+' x='+x)});
+        const last=rows[rows.length-1];
+        if(!last||last.l!=='x'||Number(String(last.r).replace('−','-').replace(',','.'))!==x)errs.push(tag+' Endzeile: '+(last&&last.l+' = '+last.r)+' sol='+x);
+        probeLines(t.eq[0],t.eq[1],x);
+      }catch(e){errs.push(tag+' ERR '+e.message)}
+    }
+  }));
+  return [...new Set(errs)].slice(0,40);
+}
+window.__garage={STATIONS,GENS,state,selfTest,ev};
+home();
+</script>
+</body>
+</html>
