@@ -551,6 +551,29 @@ try{const s=JSON.parse(localStorage.getItem('garage-v1')||'null');if(s&&s.done)s
 function save(){try{localStorage.setItem('garage-v1',JSON.stringify(state))}catch(e){}}
 const partOn=i=>(state.done[STATIONS[i].id]||0)>=2;
 
+/* ===== Übungsprotokoll =====
+   Gleiche Datenbank und gleiche Anmeldung wie der Vokabeltrainer (gleicher Browser-Speicher auf g07d1.github.io).
+   Gespeichert wird nur: wann, wie lange, was, wie viele Aufträge – keine Fehler. */
+const SB_URL="https://reithvwizkydktydpwni.supabase.co";
+const SB_KEY="sb_publishable_BhaAQzt8wwHf2RZctuwhIA_MPz2nkvj";
+let ME=null;
+try{const m=JSON.parse(localStorage.getItem('vt_login')||'null');if(m&&m.name&&m.pin)ME={name:m.name,pin:m.pin}}catch(e){}
+async function sbLog(body,keep){
+  const r=await fetch(SB_URL+"/rest/v1/rpc/vt_log",{method:"POST",keepalive:!!keep,headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){let m='Fehler';try{m=(await r.json()).message||m}catch(e){}throw new Error(m)}
+}
+let SESS=null;
+function sessStart(title){sessEnd();SESS={title,t0:Date.now(),last:Date.now(),n:0}}
+function sessTick(){if(SESS){SESS.n++;SESS.last=Date.now()}}
+function sessEnd(keep){
+  const s=SESS;SESS=keep&&s?{...s,t0:Date.now(),last:Date.now(),n:0}:null;
+  if(!s||!s.n||!ME)return;
+  const dur=Math.round((s.last-s.t0)/1000)+15;
+  try{sbLog({p_name:ME.name,p_pin:ME.pin,p_kind:'Mathe',p_title:s.title,p_n:s.n,p_dur:dur},true).catch(()=>{})}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sessEnd(true)});
+window.addEventListener('pagehide',()=>sessEnd());
+
 /* ===== UI ===== */
 const app=document.getElementById('app');
 const comp=k=>THEME.comp[k];
@@ -565,15 +588,31 @@ function bike(){
   <circle class="part lamp${on(5)}" cx="312" cy="80" r="12"/></svg>`;
 }
 function home(){
+  sessEnd();
   const done=THEME.parts.map((_,i)=>partOn(i)).filter(Boolean).length;
   app.innerHTML=`<div class="top"><div><h1>${THEME.title}</h1><div class="mute">${THEME.sub}</div></div></div>
   <div class="card bubble"><div class="av">${comp('zora').e}</div><div class="t"><div class="who">${comp('zora').n}</div>${done===6?'Das Motorrad ist fertig! Du kannst trotzdem jede Station weiter üben.':'Für jedes Teil brauchst du 2 gelöste Aufträge. Such dir eine Station aus.'}</div></div>
   <div class="card">${bike()}<div class="mute" style="text-align:center">${done} von 6 Teilen eingebaut</div></div>
   <div class="grid">${STATIONS.map((s,i)=>`<button class="st" data-i="${i}"><div class="av" style="width:42px;height:42px;font-size:22px">${comp(s.who).e}</div><div><b>${s.name}</b><small>${s.sub}</small><div class="dots"><i class="${(state.done[s.id]||0)>0?'f':''}"></i><i class="${(state.done[s.id]||0)>1?'f':''}"></i></div></div></button>`).join('')}</div>`;
   app.querySelectorAll('.st').forEach(b=>b.onclick=()=>startStation(+b.dataset.i));
+  const lc=document.createElement('div');lc.className='card';lc.style.fontSize='15px';
+  if(ME){
+    lc.innerHTML=`👤 Angemeldet als <b>${ME.name.replace(/[<>&]/g,'')}</b>. Gespeichert wird nur, wann und wie lange du übst – keine Fehler. <button class="btn alt" id="lo" style="min-height:40px;padding:6px 12px;font-size:15px;margin-left:6px">Abmelden</button>`;
+    app.append(lc);app.querySelector('#lo').onclick=()=>{try{localStorage.removeItem('vt_login')}catch(e){}ME=null;home()};
+  }else{
+    lc.innerHTML=`<b>Anmelden</b> <span class="mute">(freiwillig, gleiche Daten wie im Vokabeltrainer)</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input id="ln" placeholder="Name" autocapitalize="words" style="flex:1;min-width:120px;padding:10px;border-radius:10px;border:2px solid var(--line);font:inherit;background:var(--card);color:var(--ink)"><input id="lp" placeholder="PIN" type="password" inputmode="numeric" style="flex:1;min-width:90px;padding:10px;border-radius:10px;border:2px solid var(--line);font:inherit;background:var(--card);color:var(--ink)"><button class="btn" id="lg" style="min-height:44px">Anmelden</button></div><div id="lm" class="mute" style="margin-top:6px"></div>`;
+    app.append(lc);
+    lc.querySelector('#lg').onclick=async()=>{
+      const n=lc.querySelector('#ln').value.trim(),p=lc.querySelector('#lp').value.trim(),m=lc.querySelector('#lm');
+      if(!n||!p){m.textContent='Bitte Name und PIN eingeben.';return}
+      m.textContent='Prüfe …';
+      try{await sbLog({p_name:n,p_pin:p,p_kind:'Mathe',p_title:'Anmeldung',p_n:0,p_dur:0});ME={name:n,pin:p};try{localStorage.setItem('vt_login',JSON.stringify(ME))}catch(e){}home()}
+      catch(e){m.textContent=/PIN/.test(e.message)?'Name oder PIN falsch.':'Keine Verbindung. Du kannst trotzdem üben.'}
+    };
+  }
 }
 let cur=null;
-function startStation(i){cur={st:STATIONS[i],task:null,si:0,answered:false,hint:0,chosen:-1};nextTask()}
+function startStation(i){sessStart('Garage · '+STATIONS[i].name);cur={st:STATIONS[i],task:null,si:0,answered:false,hint:0,chosen:-1};nextTask()}
 function nextTask(){
   cur.task=pick(GENS[cur.st.id])();
   cur.task.rows=(cur.task.rows||[]).map(r=>({...r}));
@@ -642,7 +681,7 @@ function render(){
   if(q('#help'))q('#help').onclick=()=>{cur.hint=Math.min(cur.hint+1,Math.max(step.hints.length,1));if(!step.hints.length)step.hints.push('Lies die Aufgabe noch einmal genau.');render()};
   if(q('#wt'))q('#wt').onclick=()=>{
     cur.si++;cur.answered=false;cur.hint=0;cur.chosen=-1;
-    if(cur.si>=t.steps.length){cur.fin=true;const id=st.id;if(id!=='probe'){state.done[id]=(state.done[id]||0)+1}else{state.done.probe=(state.done.probe||0)+1}save()}
+    if(cur.si>=t.steps.length){cur.fin=true;sessTick();const id=st.id;if(id!=='probe'){state.done[id]=(state.done[id]||0)+1}else{state.done.probe=(state.done.probe||0)+1}save()}
     render();window.scrollTo(0,0);
   };
 }
