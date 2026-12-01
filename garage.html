@@ -703,6 +703,21 @@ function home(skip){
   }
 }
 let cur=null;
+/* Pausen-Hinweis: nach 15 Min. aktiver Übungszeit, nur zwischen zwei Aufträgen, nie in der Probefahrt; nichts wird gespeichert */
+const ACT={ms:0,last:0,asked:0};
+function actTick(){const n=Date.now();if(ACT.last&&n-ACT.last<120000)ACT.ms+=n-ACT.last;ACT.last=n}
+function pauseAsk(){
+  ACT.asked=ACT.ms;
+  app.innerHTML=`<div class="card bubble"><div class="av">${comp('rex').e}</div><div class="t"><div class="who">${comp('rex').n}</div>Du hast schon richtig viel geschafft! Magst du kurz Pause machen?</div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn yel" id="pz">Pause machen ☕</button><button class="btn alt" id="wr">Weiter</button></div>`;
+  app.querySelector('#wr').onclick=nextTask;
+  app.querySelector('#pz').onclick=()=>{
+    app.innerHTML=`<div class="card" style="text-align:center"><h3>Kaffeepause in der Werkstatt ☕</h3><p>Steh kurz auf, trink etwas, beweg dich. Das Fahrzeug läuft nicht weg.</p>${VEH.svg()}</div>
+    <button class="btn yel" id="go">Weiter geht’s</button>`;
+    app.querySelector('#go').onclick=()=>{ACT.last=0;nextTask()};
+  };
+  window.scrollTo(0,0);
+}
 function startProbe(){
   sessStart(sessTitle('Probefahrt'));
   const g=shuf(['pruef','annahme','raetsel','misch','zeichen']),order=[];
@@ -787,8 +802,8 @@ function render(){
   app.querySelector('#back').onclick=home;
   const q=id=>app.querySelector(id);
   if(q('#bk2'))q('#bk2').onclick=home;
-  if(q('#nx'))q('#nx').onclick=nextTask;
-  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur.chosen=+b.dataset.i;cur.answered=true;if(cur.test&&cur.chosen!==step.ci)cur.test.cw=true;apply(step.after);render()});
+  if(q('#nx'))q('#nx').onclick=()=>{if(!cur.test&&ACT.ms-ACT.asked>=15*60000)pauseAsk();else nextTask()};
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{actTick();cur.chosen=+b.dataset.i;cur.answered=true;if(cur.test&&cur.chosen!==step.ci)cur.test.cw=true;apply(step.after);render()});
   if(q('#help'))q('#help').onclick=()=>{cur.hint=Math.min(cur.hint+1,Math.max(step.hints.length,1));if(!step.hints.length)step.hints.push('Lies die Aufgabe noch einmal genau.');render()};
   if(q('#wt'))q('#wt').onclick=()=>{
     cur.si++;cur.answered=false;cur.hint=0;cur.chosen=-1;
