@@ -624,7 +624,7 @@ function home(skip){
   if(ME&&!skip&&ME.role===undefined){ME.role=null;sbReport().then(()=>{ME.role='parent';home()}).catch(()=>{ME.role='kid'})}
   if(ME&&ME.role==='parent'&&!skip)return parentView();
   const done=THEME.parts.map((_,i)=>partOn(i)).filter(Boolean).length;
-  app.innerHTML=`<div class="top"><div><h1>${THEME.title}</h1><div class="mute">${THEME.sub}</div></div></div>
+  app.innerHTML=`<a href="gleichungen.html" style="color:var(--blue)">← Gleichungen</a><div class="top"><div><h1>${THEME.title}</h1><div class="mute">${THEME.sub}</div></div></div>
   <div class="card bubble"><div class="av">${comp('zora').e}</div><div class="t"><div class="who">${comp('zora').n}</div>${done===6?'Das Motorrad ist fertig! Du kannst trotzdem jede Station weiter üben.':'Für jedes Teil brauchst du 2 gelöste Aufträge. Such dir eine Station aus.'}</div></div>
   <div class="card">${bike()}<div class="mute" style="text-align:center">${done} von 6 Teilen eingebaut</div></div>
   <div class="grid">${STATIONS.map((s,i)=>`<button class="st" data-i="${i}"><div class="av" style="width:42px;height:42px;font-size:22px">${comp(s.who).e}</div><div><b>${s.name}</b><small>${s.sub}</small><div class="dots"><i class="${(state.done[s.id]||0)>0?'f':''}"></i><i class="${(state.done[s.id]||0)>1?'f':''}"></i></div></div></button>`).join('')}</div>`;
