@@ -26,6 +26,7 @@ h1{font-size:34px}
 .st:active{transform:scale(.99)}
 .st b{font:700 21px 'Barlow Condensed'}
 .st small{color:var(--mute);display:block}
+.vch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.vch button{font:inherit;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.vch button.on{border-color:var(--blue);font-weight:700}.vch button:disabled{opacity:.5;cursor:default}.opt.sel{border-color:var(--blue)}
 .dots{display:flex;gap:4px;margin-top:4px}.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--blue)}.dots i.f{background:var(--blue)}
 .btn{font:700 17px 'Atkinson Hyperlegible';border:0;border-radius:12px;padding:12px 16px;background:var(--blue);color:#fff;cursor:pointer;min-height:48px}
 .btn.alt{background:transparent;color:var(--blue);border:2px solid var(--blue)}
@@ -546,10 +547,28 @@ const STATIONS=[
 ];
 
 /* ===== Fortschritt ===== */
-let state={done:{}};
+let state={done:{},vs:{}};
 try{const s=JSON.parse(localStorage.getItem('garage-v1')||'null');if(s&&s.done)state=s}catch(e){}
+state.vs=state.vs||{};
 function save(){try{localStorage.setItem('garage-v1',JSON.stringify(state))}catch(e){}}
-const partOn=i=>(state.done[STATIONS[i].id]||0)>=2;
+/* ===== Fahrzeuge: jeden Tag ein neues; Teile = [Name, Station, nötige Aufträge] ===== */
+const VEHICLES=[
+ {id:'moto',name:'Motorrad',e:'🏍️',from:'',probeN:6,svg:bikeSvg,parts:[['Hinterrad','pruef',2],['Rahmen','annahme',2],['Tank','raetsel',2],['Motor','misch',2],['Vorderrad & Lenker','zeichen',2],['Scheinwerfer','probe',1]]},
+ {id:'auto',name:'Auto',e:'🚗',from:'2026-12-01',probeN:8,svg:carSvg,parts:[['Fahrgestell','pruef',2],['Motor','pruef',4],['Hinterrad','annahme',2],['Vorderrad','annahme',4],['Tank','raetsel',2],['Auspuff','raetsel',4],['Karosserie','misch',2],['Dach','misch',4],['Fenster','zeichen',2],['Türen','zeichen',4],['Scheinwerfer','probe',1]]},
+ {id:'lkw',name:'Lkw',e:'🚚',from:'2026-12-02',probeN:10,svg:truckSvg,parts:[['Fahrgestell','pruef',2],['Motor','pruef',4],['Kardanwelle','pruef',6],['Hinterachse','annahme',2],['Zwischenachse','annahme',4],['Vorderachse','annahme',6],['Tank','raetsel',2],['Auspuff','raetsel',4],['Kühler','raetsel',6],['Ladefläche','misch',2],['Aufbau','misch',4],['Fahrerhaus','misch',6],['Fenster','zeichen',2],['Tür','zeichen',4],['Außenspiegel','zeichen',6],['Scheinwerfer','probe',1]]}
+];
+const TODAY=new Date().toLocaleDateString('sv-SE');
+const ALL=/[?&]alle/.test(location.search);
+const unlocked=v=>ALL||!v.from||v.from<=TODAY;
+let VEH=VEHICLES[0];
+function initVeh(){
+  const un=VEHICLES.filter(unlocked),nw=un[un.length-1];
+  if(state.newest!==nw.id){state.newest=nw.id;state.cur=nw.id;save()}
+  VEH=VEHICLES.find(v=>v.id===state.cur&&unlocked(v))||nw;
+}
+const doneOf=v=>v.id==='moto'?state.done:(state.vs[v.id]=state.vs[v.id]||{});
+const partOn=(i,v=VEH)=>(doneOf(v)[v.parts[i][1]]||0)>=v.parts[i][2];
+const sessTitle=n=>VEH.id==='moto'?'Garage · '+n:'Garage · '+VEH.name+' · '+n;
 
 /* ===== Übungsprotokoll =====
    Eigenes Mathe-Protokoll (Tabelle mathe_activity); nur die Anmeldung wird mit dem Vokabeltrainer geteilt.
@@ -609,7 +628,7 @@ async function parentView(){
 /* ===== UI ===== */
 const app=document.getElementById('app');
 const comp=k=>THEME.comp[k];
-function bike(){
+function bikeSvg(){
   const on=i=>partOn(i)?' on':'';
   return `<svg class="bike" viewBox="0 0 360 190" width="100%" role="img" aria-label="Motorrad">
   <g class="part${on(0)}"><circle cx="70" cy="140" r="38"/><circle cx="70" cy="140" r="6"/></g>
@@ -619,16 +638,53 @@ function bike(){
   <g class="part${on(4)}"><circle cx="290" cy="140" r="38"/><path d="M255 140 L282 70 M268 66 L300 62"/></g>
   <circle class="part lamp${on(5)}" cx="312" cy="80" r="12"/></svg>`;
 }
+function carSvg(){
+  const on=i=>partOn(i)?' on':'';
+  return `<svg class="bike" viewBox="0 0 360 190" width="100%" role="img" aria-label="Auto">
+  <path class="part fillp${on(6)}" d="M45 134 L45 104 L112 98 L136 68 L226 68 L254 98 L316 106 L316 134 Z"/>
+  <path class="part${on(8)}" d="M122 98 L142 74 L222 74 L240 98 Z"/>
+  <path class="part${on(9)}" d="M180 76 L180 130 M164 108 L172 108"/>
+  <path class="part${on(7)}" d="M128 62 L232 62"/>
+  <path class="part${on(0)}" d="M30 146 L330 146"/>
+  <rect class="part fillp${on(1)}" x="258" y="110" width="50" height="22" rx="5"/>
+  <circle class="part${on(2)}" cx="95" cy="142" r="30"/>
+  <circle class="part${on(3)}" cx="265" cy="142" r="30"/>
+  <rect class="part fillp${on(4)}" x="56" y="116" width="44" height="14" rx="7"/>
+  <path class="part${on(5)}" d="M28 130 L52 130"/>
+  <circle class="part lamp${on(10)}" cx="310" cy="112" r="9"/></svg>`;
+}
+function truckSvg(){
+  const on=i=>partOn(i)?' on':'';
+  return `<svg class="bike" viewBox="0 0 420 190" width="100%" role="img" aria-label="Lkw">
+  <rect class="part fillp${on(10)}" x="22" y="30" width="268" height="72" rx="6"/>
+  <path class="part fillp${on(9)}" d="M20 104 L300 104 L300 124 L20 124 Z"/>
+  <path class="part fillp${on(11)}" d="M302 124 L302 58 L346 58 L388 92 L388 124 Z"/>
+  <path class="part${on(12)}" d="M314 66 L342 66 L368 90 L314 90 Z"/>
+  <path class="part${on(13)}" d="M328 94 L328 120"/>
+  <path class="part${on(14)}" d="M300 72 L290 72 L290 90"/>
+  <path class="part${on(0)}" d="M16 144 L404 144"/>
+  <path class="part${on(2)}" d="M130 134 L330 134"/>
+  <rect class="part fillp${on(1)}" x="332" y="112" width="44" height="22" rx="5"/>
+  <circle class="part${on(3)}" cx="70" cy="144" r="26"/>
+  <circle class="part${on(4)}" cx="140" cy="144" r="26"/>
+  <circle class="part${on(5)}" cx="340" cy="144" r="26"/>
+  <rect class="part fillp${on(6)}" x="190" y="118" width="62" height="16" rx="8"/>
+  <path class="part${on(7)}" d="M296 30 L296 100"/>
+  <rect class="part fillp${on(8)}" x="380" y="104" width="10" height="22" rx="3"/>
+  <circle class="part lamp${on(15)}" cx="394" cy="96" r="7"/></svg>`;
+}
 function home(skip){
   sessEnd();
   if(ME&&!skip&&ME.role===undefined){ME.role=null;sbReport().then(()=>{ME.role='parent';home()}).catch(()=>{ME.role='kid'})}
   if(ME&&ME.role==='parent'&&!skip)return parentView();
-  const done=THEME.parts.map((_,i)=>partOn(i)).filter(Boolean).length;
-  app.innerHTML=`<a href="gleichungen.html" style="color:var(--blue)">← Gleichungen</a><div class="top"><div><h1>${THEME.title}</h1><div class="mute">${THEME.sub}</div></div></div>
-  <div class="card bubble"><div class="av">${comp('zora').e}</div><div class="t"><div class="who">${comp('zora').n}</div>${done===6?'Das Motorrad ist fertig! Du kannst trotzdem jede Station weiter üben.':'Für jedes Teil brauchst du 2 gelöste Aufträge. Such dir eine Station aus.'}</div></div>
-  <div class="card">${bike()}<div class="mute" style="text-align:center">${done} von 6 Teilen eingebaut</div></div>
-  <div class="grid">${STATIONS.map((s,i)=>`<button class="st" data-i="${i}"><div class="av" style="width:42px;height:42px;font-size:22px">${comp(s.who).e}</div><div><b>${s.name}</b><small>${s.sub}</small><div class="dots"><i class="${(state.done[s.id]||0)>0?'f':''}"></i><i class="${(state.done[s.id]||0)>1?'f':''}"></i></div></div></button>`).join('')}</div>`;
+  const N=VEH.parts.length,done=VEH.parts.filter((_,i)=>partOn(i)).length;
+  app.innerHTML=`<a href="gleichungen.html" style="color:var(--blue)">← Gleichungen</a><div class="top"><div><h1>${THEME.title}</h1><div class="mute">Heute in der Werkstatt: ${VEH.e} ${VEH.name}</div></div></div>
+  <div class="vch">${VEHICLES.map(v=>`<button data-v="${v.id}" class="${v===VEH?'on':''}" ${unlocked(v)?'':'disabled'}>${v.e} ${v.name}${unlocked(v)?'':' 🔒'}</button>`).join('')}</div>
+  <div class="card bubble"><div class="av">${comp('zora').e}</div><div class="t"><div class="who">${comp('zora').n}</div>${done===N?VEH.name+' fertig – TÜV-Plakette gibt es obendrauf! 🟢 Du kannst trotzdem jede Station weiter üben.':'Jeder gelöste Auftrag bringt dich zum nächsten Teil. Such dir eine Station aus. Die Probefahrt ist der kleine Test am Schluss.'}</div></div>
+  <div class="card">${VEH.svg()}<div class="mute" style="text-align:center">${done} von ${N} Teilen eingebaut</div></div>
+  <div class="grid">${STATIONS.map((s,i)=>`<button class="st" data-i="${i}"><div class="av" style="width:42px;height:42px;font-size:22px">${comp(s.who).e}</div><div><b>${s.name}</b><small>${s.sub}</small><div class="dots">${Array.from({length:Math.max(...VEH.parts.filter(p=>p[1]===s.id).map(p=>p[2]))},(_,k)=>`<i class="${(doneOf(VEH)[s.id]||0)>k?'f':''}"></i>`).join('')}</div></div></button>`).join('')}</div>`;
   app.querySelectorAll('.st').forEach(b=>b.onclick=()=>startStation(+b.dataset.i));
+  app.querySelectorAll('.vch button').forEach(b=>b.onclick=()=>{VEH=VEHICLES.find(v=>v.id===b.dataset.v);state.cur=VEH.id;save();home(true)});
   const lc=document.createElement('div');lc.className='card';lc.style.fontSize='15px';
   if(ME){
     lc.innerHTML=`👤 Angemeldet als <b>${ME.name.replace(/[<>&]/g,'')}</b>. Gespeichert wird nur, wann und wie lange du übst – keine Fehler. <button class="btn alt" id="lo" style="min-height:40px;padding:6px 12px;font-size:15px;margin-left:6px">Abmelden</button>`;
@@ -647,9 +703,27 @@ function home(skip){
   }
 }
 let cur=null;
-function startStation(i){sessStart('Garage · '+STATIONS[i].name);cur={st:STATIONS[i],task:null,si:0,answered:false,hint:0,chosen:-1};nextTask()}
+function startProbe(){
+  sessStart(sessTitle('Probefahrt'));
+  const g=shuf(['pruef','annahme','raetsel','misch','zeichen']),order=[];
+  for(let k=0;k<VEH.probeN;k++)order.push(g[k%5]);
+  cur={st:STATIONS[5],task:null,si:0,answered:false,hint:0,chosen:-1,test:{order,idx:0,bad:[],cw:false}};nextTask();
+}
+function testEnd(){
+  const T=cur.test,d=doneOf(VEH);d.probe=(d.probe||0)+1;save();
+  const by={};[...new Set(T.bad)].forEach(x=>{const [id,ti]=x.split('|');(by[id]=by[id]||[]).push(ti)});
+  const ids=Object.keys(by),full=VEH.parts.every((_,i)=>partOn(i));
+  const msg='Probefahrt geschafft! 🏁 '+(ids.length?VEH.name+' fährt.':'Alles lief rund – die Werkstatt hat nichts zu beanstanden.')+(full?' Und die TÜV-Plakette gehört dir. 🟢':'')+(ids.length?' Ein paar Kleinigkeiten kannst du noch „reparieren“, dann läuft es richtig rund:':'');
+  app.innerHTML=`<div class="top"><b style="font:700 22px 'Barlow Condensed'">Probefahrt</b></div>
+  <div class="card bubble"><div class="av">${comp('rex').e}</div><div class="t"><div class="who">${comp('rex').n}</div>${msg}</div></div>
+  ${ids.map(id=>{const si=STATIONS.findIndex(x=>x.id===id);return `<div class="card"><b>🔧 ${STATIONS[si].name}</b><div class="mute" style="margin:4px 0 8px">${[...new Set(by[id])].join(', ')}</div><button class="btn alt" data-s="${si}">Hier nochmal üben</button></div>`}).join('')}
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn yel" id="again">Nochmal Probefahrt</button><button class="btn alt" id="bk2">Zur Garage</button></div>`;
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startStation(+b.dataset.s));
+  app.querySelector('#again').onclick=startProbe;app.querySelector('#bk2').onclick=home;window.scrollTo(0,0);
+}
+function startStation(i){if(STATIONS[i].id==='probe')return startProbe();sessStart(sessTitle(STATIONS[i].name));cur={st:STATIONS[i],task:null,si:0,answered:false,hint:0,chosen:-1};nextTask()}
 function nextTask(){
-  cur.task=pick(GENS[cur.st.id])();
+  if(cur.test){const T=cur.test;if(T.idx>=T.order.length)return testEnd();T.cw=false;cur.task=pick(GENS[T.order[T.idx]])()}else cur.task=pick(GENS[cur.st.id])();
   cur.task.rows=(cur.task.rows||[]).map(r=>({...r}));
   cur.task.notes=[...(cur.task.notes||[])];
   cur.task.cells=cur.task.cells?[...cur.task.cells]:null;
@@ -679,7 +753,7 @@ function heft(t,extra){
 function render(){
   const {st,task:t}=cur;
   const step=t.steps[cur.si];
-  let h=`<div class="top"><button class="btn alt" id="back">← Garage</button><b style="font:700 22px 'Barlow Condensed'">${st.name}</b></div>`;
+  let h=`<div class="top"><button class="btn alt" id="back">← Garage</button><b style="font:700 22px 'Barlow Condensed'">${cur.test?'Probefahrt · '+(cur.test.idx+1)+' von '+cur.test.order.length:st.name}</b></div>`;
   h+='<div class="cols"><div>';
   h+=`<div class="card"><h3>${t.title}</h3><p style="margin:6px 0">${t.intro}</p>${t.svg?`<div class="sk">${t.svg}</div>`:''}${tableHtml(t)}</div>`;
   if(cur.fin){
@@ -693,14 +767,16 @@ function render(){
     const c=comp(step.who);
     h+=`<div class="card"><div class="bubble"><div class="av">${c.e}</div><div class="t"><div class="who">${c.n}</div>${step.say}</div></div>`;
     step.options.forEach((o,i)=>{
-      let cl='opt';if(cur.answered){if(i===step.ci)cl+=' ok';else if(i===cur.chosen)cl+=' no'}
+      let cl='opt';if(cur.answered&&!cur.test){if(i===step.ci)cl+=' ok';else if(i===cur.chosen)cl+=' no'}else if(cur.answered&&i===cur.chosen)cl+=' sel'
       h+=`<button class="${cl}" data-i="${i}" ${cur.answered?'disabled':''}>${o}</button>`;
     });
-    if(cur.answered){
+    if(cur.answered&&cur.test){
+      h+=`<div style="margin-top:10px"><button class="btn" id="wt">Weiter</button></div>`;
+    }else if(cur.answered){
       const good=cur.chosen===step.ci;
       h+=`<div class="fb ${good?'ok':'no'}"><b>${good?pick(CHEER):pick(TRY)}</b>${good?'':' Richtig ist: <b>'+step.options[step.ci]+'</b>.'} ${step.explain}</div>
       <div style="margin-top:10px"><button class="btn" id="wt">Weiter</button></div>`;
-    }else{
+    }else if(!cur.test){
       h+=`<div style="margin-top:6px"><button class="btn alt" id="help">Ich brauche Hilfe</button></div>`;
       if(cur.hint>0)h+=step.hints.slice(0,cur.hint).map(x=>`<div class="hint">💡 ${x}</div>`).join('');
     }
@@ -712,11 +788,13 @@ function render(){
   const q=id=>app.querySelector(id);
   if(q('#bk2'))q('#bk2').onclick=home;
   if(q('#nx'))q('#nx').onclick=nextTask;
-  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur.chosen=+b.dataset.i;cur.answered=true;apply(step.after);render()});
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur.chosen=+b.dataset.i;cur.answered=true;if(cur.test&&cur.chosen!==step.ci)cur.test.cw=true;apply(step.after);render()});
   if(q('#help'))q('#help').onclick=()=>{cur.hint=Math.min(cur.hint+1,Math.max(step.hints.length,1));if(!step.hints.length)step.hints.push('Lies die Aufgabe noch einmal genau.');render()};
   if(q('#wt'))q('#wt').onclick=()=>{
     cur.si++;cur.answered=false;cur.hint=0;cur.chosen=-1;
-    if(cur.si>=t.steps.length){cur.fin=true;sessTick();const id=st.id;if(id!=='probe'){state.done[id]=(state.done[id]||0)+1}else{state.done.probe=(state.done.probe||0)+1}save()}
+    if(cur.si>=t.steps.length){sessTick();
+      if(cur.test){if(cur.test.cw)cur.test.bad.push(cur.test.order[cur.test.idx]+'|'+t.title);cur.test.idx++;return nextTask()}
+      cur.fin=true;const id=st.id,D=doneOf(VEH);D[id]=(D[id]||0)+1;save()}
     render();window.scrollTo(0,0);
   };
 }
@@ -750,8 +828,8 @@ function selfTest(N=300){
   }));
   return [...new Set(errs)].slice(0,40);
 }
-window.__garage={STATIONS,GENS,state,selfTest,ev};
-home();
+window.__garage={STATIONS,GENS,state,selfTest,ev,VEHICLES};
+initVeh();home();
 </script>
 </body>
 </html>
